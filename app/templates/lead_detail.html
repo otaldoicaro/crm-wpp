@@ -162,11 +162,11 @@
   {% set mirror_auto = lead.tag in ("outro", "time") and has_feature(tenant, "sem_espelhar_time_outro") %}
   <form method="post" action="/leads/{{ lead.id }}/espelhar" style="margin-bottom:12px">
     <label class="check" title="A conversa com esse contato deixa de ser guardada e some do Inbox, da busca e da Auditoria pra todos">
-      <input type="checkbox" name="valor" value="1" {{ "checked" if lead.no_mirror or mirror_auto }} {{ "disabled" if mirror_auto }}
+      <input type="checkbox" name="valor" value="1" {{ "checked" if lead.no_mirror }}
              onchange="if (!this.checked || confirm('Não espelhar este contato no CRM?\n\nAs mensagens com ele deixam de ser guardadas e a conversa some do Inbox, da busca e da Auditoria pra todos (inclusive admin). O que já estava guardado fica escondido; desmarcando, volta a aparecer.')) this.form.submit(); else this.checked = false;">
       🔒 Não espelhar esta conversa no CRM (contato pessoal)
     </label>
-    {% if mirror_auto %}<p class="muted" style="margin:4px 0 0">Ligado pelo recurso “Time/Outro não espelhado” (⚙ Configurações → Recursos).</p>{% endif %}
+    {% if mirror_auto and not lead.no_mirror %}<p class="muted" style="margin:4px 0 0">Pelo recurso “Time/Outro não espelhado” (⚙ Configurações → Recursos), a conversa dele no WhatsApp de admin já não é espelhada. Marque aqui pra esconder também a dos vendedores.</p>{% endif %}
   </form>
   {% endif %}
   <p class="muted" style="margin:0">Atendente responsável</p>

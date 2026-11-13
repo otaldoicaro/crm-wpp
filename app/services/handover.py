@@ -81,22 +81,14 @@ def visible_conversations(lead: Lead, user) -> list:
     🔒 Contato "não espelhar": nenhuma, pra ninguém (inclusive admin)."""
     from app.services import inbox_state
 
-    if not inbox_state.mirrored(lead):
-        return []
+    convs = [c for c in lead.conversations if inbox_state.conversation_mirrored(c, lead)]  # 🔒 "não espelhar"
     if getattr(user, "role", "") == "admin" or not private(lead):
-        return list(lead.conversations)
+        return convs
     user_id = getattr(user, "id", None)
-    return [c for c in lead.conversations
-            if _owner_id(c) == user_id or (_owner_id(c) is None and lead.assigned_user_id == user_id)]
+    return [c for c in convs if _owner_id(c) == user_id or (_owner_id(c) is None and lead.assigned_user_id == user_id)]
 
 
 def visible_messages(lead: Lead, user) -> list:
-    from app.services import inbox_state
-
-    if not inbox_state.mirrored(lead):
-        return []  # 🔒 "não espelhar"
-    if getattr(user, "role", "") == "admin" or not private(lead):
-        return lead.all_messages
     return sorted((m for c in visible_conversations(lead, user) for m in c.messages), key=lambda m: m.created_at)
 
 

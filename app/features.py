@@ -12,9 +12,10 @@ FEATURES = {
     "agendamentos": "📅 A etapa Negociando passa a se chamar Agendamento (visita marcada na loja). Preço ou parcela "
                     "enviados não mudam mais a etapa; só a visita combinada leva pra Agendamento",
     "lead_frio": "❄️ Lead frio: 7 dias sem o cliente responder, o lead vai pra etapa Lead frio (em vez de ir pra Perdido)",
-    "sem_espelhar_time_outro": "🔒 Contato marcado como Time ou Outro não é espelhado no CRM: as mensagens com ele deixam de "
-                               "ser guardadas e a conversa some do Inbox, da busca e da Auditoria pra todos (inclusive admin). "
-                               "Evita ver conversa pessoal. Desmarcar a etiqueta (ou desligar aqui) volta a mostrar o que já estava guardado",
+    "sem_espelhar_time_outro": "🔒 Contato marcado como Time ou Outro não é espelhado no CRM quando a conversa é no WhatsApp "
+                               "de um ADMIN: as mensagens deixam de ser guardadas e a conversa some do Inbox, da busca e da "
+                               "Auditoria pra todos. Evita ver conversa pessoal do gestor. No WhatsApp dos vendedores, Time/Outro "
+                               "continua aparecendo. Desmarcar a etiqueta (ou desligar aqui) volta a mostrar o que já estava guardado",
     "sem_popup_outro_vendedor": "👥 Sem o aviso grande “Esse cliente também fala com…” ao abrir a conversa (fica só a faixa fina no topo)",
     "passar_troca_numero": "↪ Passar o lead pra outro vendedor já troca o WhatsApp de envio pro dele (sem a opção separada de "
                            "trocar o número)",

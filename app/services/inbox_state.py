@@ -22,12 +22,15 @@ TAG_LABEL = dict(TAGS)
 NO_MIRROR_FEATURE = "sem_espelhar_time_outro"
 
 
-def mirrored(lead: Lead, tenant=None) -> bool:
-    """🔒 False = conversa com esse contato não é guardada nem mostrada no CRM: marcado "não espelhar"
-    (Lead.no_mirror) ou Time/Outro num cliente com o recurso "sem_espelhar_time_outro" ligado."""
+def mirrored(lead: Lead, tenant=None, number=None) -> bool:
+    """🔒 False = a conversa com esse contato (nesse WhatsApp) não é guardada nem mostrada no CRM:
+    - contato marcado "não espelhar" (Lead.no_mirror): em qualquer WhatsApp;
+    - Time/Outro num cliente com o recurso "sem_espelhar_time_outro": só no WhatsApp de um ADMIN
+      (conversa pessoal do gestor); no WhatsApp de vendedor continua aparecendo.
+    Sem `number`: o contato inteiro está escondido? (só no 1º caso)."""
     if lead.no_mirror:
         return False
-    if (lead.tag or "") not in NOT_SALES_TAGS:
+    if number is None or (lead.tag or "") not in NOT_SALES_TAGS or not _admin_number(number):
         return True
     from sqlalchemy.orm import object_session
 
@@ -40,12 +43,29 @@ def mirrored(lead: Lead, tenant=None) -> bool:
     return tenant is None or not features.has(tenant, NO_MIRROR_FEATURE)
 
 
+def _admin_number(number) -> bool:
+    owner = getattr(number, "owner", None)
+    return owner is not None and owner.role == "admin"
+
+
+def conversation_mirrored(conv, lead: Lead = None) -> bool:
+    lead = lead or conv.lead
+    return mirrored(lead, number=conv.whatsapp_number)
+
+
 def mirrored_sql(tenant):
-    """A mesma regra de mirrored() pras listas (Inbox, busca, Auditoria)."""
+    """A mesma regra de mirrored() pras listas por conversa (Inbox, busca)."""
+    from sqlalchemy import select
+
     from app import features
+    from app.models import WhatsAppNumber
 
     cond = Lead.no_mirror.is_(False)
-    return and_(cond, Lead.tag.notin_(NOT_SALES_TAGS)) if features.has(tenant, NO_MIRROR_FEATURE) else cond
+    if not features.has(tenant, NO_MIRROR_FEATURE):
+        return cond
+    admin_numbers = (select(WhatsAppNumber.id).join(User, User.id == WhatsAppNumber.owner_user_id)
+                     .where(WhatsAppNumber.tenant_id == tenant.id, User.role == "admin"))
+    return and_(cond, or_(Lead.tag.notin_(NOT_SALES_TAGS), Conversation.whatsapp_number_id.notin_(admin_numbers)))
 
 
 def ensure_baseline(db: Session, user: User) -> None:

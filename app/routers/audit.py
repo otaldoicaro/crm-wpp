@@ -93,9 +93,10 @@ def _summaries(db: Session, lead_ids: list) -> dict:
 def _timeline(lead: Lead) -> list:
     """[(quando, tipo, título, texto, quem)] em ordem de hora. tipo: entrada | out | in | auto | note | dono."""
     events = [(lead.created_at, "entrada", "Entrou no CRM", "", "")]
-    if not inbox_state.mirrored(lead):  # 🔒 "não espelhar": a conversa não aparece nem aqui
-        return events + [(lead.created_at, "auto", "🔒 Conversa não espelhada no CRM", "", "")]
-    for conv in lead.conversations:
+    hidden = [c for c in lead.conversations if not inbox_state.conversation_mirrored(c, lead)]
+    if hidden:  # 🔒 "não espelhar": essa conversa não aparece nem aqui
+        events.append((lead.created_at, "auto", "🔒 Conversa não espelhada no CRM", "", ""))
+    for conv in [c for c in lead.conversations if c not in hidden]:
         number = conv.whatsapp_number.label if conv.whatsapp_number else "WhatsApp removido"
         for msg in conv.messages:
             body = msg.body or (f"[{msg.media_type}]" if msg.media_type else "")

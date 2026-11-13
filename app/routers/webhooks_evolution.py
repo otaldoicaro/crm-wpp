@@ -666,7 +666,7 @@ def _apply_call(db: Session, number: WhatsAppNumber, call: dict) -> None:
     lead = find_lead_by_phone(db, number.tenant_id, phone) if phone else None
     from app.services import inbox_state
 
-    if lead is None or lead.is_group or not inbox_state.mirrored(lead):
+    if lead is None or lead.is_group or not inbox_state.mirrored(lead, number=number):
         return
     conversation = (db.query(Conversation).filter(Conversation.lead_id == lead.id, Conversation.whatsapp_number_id == number.id).first()
                     or lead.active_conversation)

@@ -88,7 +88,7 @@ def ingest_inbound(
         return None  # webhook reenviado
 
     lead = find_lead_by_phone(db, number.tenant_id, from_phone)
-    if lead is not None and not inbox_state.mirrored(lead):
+    if lead is not None and not inbox_state.mirrored(lead, number=number):
         return None  # 🔒 contato "não espelhar": a conversa com ele não entra no CRM
 
     if lead is None:
@@ -228,7 +228,7 @@ def record_outbound_from_phone(
     if message_exists(db, wa_message_id):
         return None  # já registrada quando foi enviada pelo próprio CRM
     lead = find_lead_by_phone(db, number.tenant_id, to_phone)
-    if lead is None or lead.deleted_at or not inbox_state.mirrored(lead):
+    if lead is None or lead.deleted_at or not inbox_state.mirrored(lead, number=number):
         return None  # sem lead, na lixeira ou 🔒 "não espelhar"
 
     conversation = _get_or_create_conversation(db, number, lead)

@@ -1676,7 +1676,8 @@ def _inbox_context(
             "other_sellers": handover.other_sellers(db, selected_lead, user) if selected_lead and not selected_lead.is_group else [],
             "shared_leads": handover.shared_lead_ids(db, [c.lead_id for c in conversations]),
             "private_view": bool(selected_lead and user.role != "admin" and handover.private(selected_lead)),
-            "not_mirrored": bool(selected_lead and not inbox_state.mirrored(selected_lead)),
+            "not_mirrored": bool(selected_lead and any(not inbox_state.conversation_mirrored(c, selected_lead)
+                                                       for c in selected_lead.conversations)),
             "passed_view": bool(selected_lead and _passed_away(selected_lead, user)),
     }
 
