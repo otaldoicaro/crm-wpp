@@ -124,6 +124,30 @@
 </div>
 <p class="muted" style="margin-top:-8px">Clique num card acima pra filtrar a lista de leads embaixo. Os filtros de data no topo valem pra tudo nesta página.</p>
 
+{% if new_convs %}
+<div class="section-title"><h3 style="margin:0">💬 Novas conversas por dia</h3></div>
+<div class="card">
+  <p class="muted" style="margin:0 0 10px">Pessoas que mandaram mensagem sem ter mandado nada nos {{ new_convs.quiet_days }} dias antes, por qualquer canal (anúncio, site, OLX, direto). Grupos e contatos Time/Outro não contam.{% if new_convs.capped %} Mostrando só os últimos 62 dias.{% endif %}</p>
+  <p style="margin:0 0 10px"><b style="font-size:1.25rem">{{ new_convs.total }}</b> novas conversas no período · <b>{{ new_convs.new }}</b> leads novos · <b>{{ new_convs.back }}</b> voltaram a falar</p>
+  <div style="overflow-x:auto">
+  <table class="nc-table" style="width:100%; border-collapse:collapse; font-size:.9rem">
+    <thead><tr><th style="text-align:left">Dia</th><th style="text-align:right">Novas conversas</th><th style="text-align:right">Leads novos</th><th style="text-align:right" title="Já tinha falado antes e ficou {{ new_convs.quiet_days }}+ dias sem mandar mensagem">Voltaram</th><th style="width:40%"></th></tr></thead>
+    <tbody>
+    {% for r in new_convs.rows %}
+      <tr style="border-top:1px solid var(--border, #eee)">
+        <td>{{ r.day.strftime("%d/%m") }} <span class="muted">{{ ("seg","ter","qua","qui","sex","sáb","dom")[r.day.weekday()] }}</span></td>
+        <td style="text-align:right"><b>{{ r.total }}</b></td>
+        <td style="text-align:right">{{ r.new }}</td>
+        <td style="text-align:right">{{ r.back }}</td>
+        <td><div style="height:10px; border-radius:5px; background:var(--accent, #FDB813); width:{{ (100 * r.total / new_convs.peak)|round(1) if new_convs.peak else 0 }}%"></div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
+
 {% if sales_box %}
 <div class="section-title"><h3 style="margin:0">💰 Vendas fechadas no período</h3></div>
 <div class="card">

@@ -1,4 +1,8 @@
-"""Não lidas do Inbox (por pessoa) e etiquetas de contato."""
+"""Não lidas do Inbox e etiquetas de contato.
+
+📬 Não lida é a MESMA pra todo mundo: a mensagem do cliente ninguém viu ainda — ninguém abriu a conversa
+no CRM (vendedor ou admin), o vendedor não leu nem respondeu no celular — ou alguém marcou "não lida" de
+novo depois de abrir. Abrir a conversa (qualquer login) tira a marca "não lida" de todos."""
 
 from __future__ import annotations
 
@@ -61,53 +65,56 @@ def _read_row(db: Session, user_id: str, lead_id: str) -> InboxRead:
 
 
 def mark_read(db: Session, user_id: str, lead_id: str) -> None:
+    """Alguém abriu a conversa no CRM: fica lida pra todo mundo (e some o "marcar como não lida" de todos)."""
     row = _read_row(db, user_id, lead_id)
     row.last_read_at = datetime.datetime.utcnow()
+    db.query(InboxRead).filter(InboxRead.lead_id == lead_id, InboxRead.manual_unread.is_(True)).update(
+        {InboxRead.manual_unread: False}, synchronize_session=False)
     row.manual_unread = False
     lead = db.get(Lead, lead_id)
-    if lead is not None and lead.assigned_user_id == user_id:
-        mark_seen_by_seller(lead, row.last_read_at)  # o próprio vendedor abriu (admin olhando não conta)
+    if lead is not None:
+        mark_seen_by_seller(lead, row.last_read_at)
     db.commit()
 
 
 def mark_unread(db: Session, user_id: str, lead_id: str) -> None:
+    """Marcar como não lida: volta a ser não lida pra todo mundo, até alguém abrir de novo."""
     row = _read_row(db, user_id, lead_id)
     row.manual_unread = True
     db.commit()
 
 
 def unread_map(db: Session, user: User, lead_ids: list) -> dict:
-    """{lead_id: n} das conversas não lidas por esta pessoa (n=0 + manual = só a bolinha).
-    Mensagem do cliente conta como não lida se veio depois de: quando a pessoa leu,
-    quando ela começou a usar a função, da última resposta da equipe (se alguém já
-    respondeu, o que veio antes já foi visto) e de quando o vendedor do lead leu (celular ou CRM). Uma consulta só pra lista inteira."""
+    """{lead_id: n} das conversas não lidas (n=0 + marcada = só a bolinha). Igual pra todos os logins.
+    Mensagem do cliente conta como não lida se veio depois de: alguém abrir a conversa no CRM, o vendedor
+    ler no celular, a última resposta da equipe (automática não conta) e o atendimento encerrado."""
     if not lead_ids:
         return {}
-    baseline = user.inbox_seen_from or datetime.datetime.utcnow()
     read = InboxRead.__table__.alias("r")
+    opened = (
+        db.query(read.c.id)
+        .filter(read.c.lead_id == Conversation.lead_id, read.c.last_read_at >= Message.created_at)
+        .exists()
+    )
     rows = (
         db.query(Conversation.lead_id, func.count(Message.id))
         .join(Message, Message.conversation_id == Conversation.id)
         .join(Lead, Lead.id == Conversation.lead_id)
-        .outerjoin(read, and_(read.c.lead_id == Conversation.lead_id, read.c.user_id == user.id))
         .filter(
             Conversation.lead_id.in_(lead_ids),
             Message.direction == "in",
-            Message.created_at > baseline,
-            or_(read.c.last_read_at.is_(None), Message.created_at > read.c.last_read_at),
+            ~opened,
             or_(Lead.last_reply_at.is_(None), Message.created_at > Lead.last_reply_at),  # automática não conta
             or_(Lead.settled_at.is_(None), Message.created_at > Lead.settled_at),
-            # o vendedor do lead já leu (no celular ou no CRM): o time usa o WhatsApp direto, e às vezes a
-            # resposta dele não chega ao CRM, mas a leitura chega
-            or_(Lead.seen_at.is_(None), Message.created_at > Lead.seen_at),
+            or_(Lead.seen_at.is_(None), Message.created_at > Lead.seen_at),  # leu no celular ou abriu no CRM
         )
         .group_by(Conversation.lead_id)
         .all()
     )
     result = {lead_id: n for lead_id, n in rows if n}
     for (lead_id,) in db.query(InboxRead.lead_id).filter(
-        InboxRead.user_id == user.id, InboxRead.lead_id.in_(lead_ids), InboxRead.manual_unread.is_(True)
-    ):
+        InboxRead.lead_id.in_(lead_ids), InboxRead.manual_unread.is_(True)
+    ).distinct():
         result.setdefault(lead_id, 0)
     return result
 
@@ -153,18 +160,22 @@ def mark_seen_by_seller(lead: Lead, when: Optional[datetime.datetime] = None) ->
 
 
 def unread_filter(query, user: User):
-    """Só as conversas não lidas por esta pessoa (mesma regra do contador verde)."""
-    baseline = user.inbox_seen_from or datetime.datetime.utcnow()
+    """Só as conversas não lidas (mesma regra do contador verde, igual pra todos os logins)."""
+    from sqlalchemy import exists
+
     read = InboxRead.__table__.alias("rf")
-    return query.outerjoin(read, and_(read.c.lead_id == Lead.id, read.c.user_id == user.id)).filter(
+    marked = exists().where(read.c.lead_id == Lead.id, read.c.manual_unread.is_(True))
+    read2 = InboxRead.__table__.alias("rf2")
+    opened = exists().where(read2.c.lead_id == Lead.id, read2.c.last_read_at >= Lead.last_inbound_at)
+    return query.filter(
         or_(
-            read.c.manual_unread.is_(True),
+            marked,
             and_(
-                Lead.last_inbound_at > baseline,
-                or_(read.c.last_read_at.is_(None), Lead.last_inbound_at > read.c.last_read_at),
+                Lead.last_inbound_at.isnot(None),
+                ~opened,
                 or_(Lead.last_reply_at.is_(None), Lead.last_inbound_at > Lead.last_reply_at),  # automática não conta
                 or_(Lead.settled_at.is_(None), Lead.last_inbound_at > Lead.settled_at),
-                or_(Lead.seen_at.is_(None), Lead.last_inbound_at > Lead.seen_at),  # vendedor já leu
+                or_(Lead.seen_at.is_(None), Lead.last_inbound_at > Lead.seen_at),  # leu no celular ou abriu no CRM
             ),
         )
     )

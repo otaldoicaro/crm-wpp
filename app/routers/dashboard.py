@@ -25,7 +25,7 @@ from app.models import CampaignSpend, Conversation, ConversionEvent, KpiGoal, Le
 from app import features, segments
 from app.services import teams, uazapi_client
 from app.services import mql_report
-from app.services import after_hours, autofollow, autostage, car_deal, channels, comments, deals, handover, invalid_contact, lead_profile, trash, notify, products, evolution_client, ownership, receipts, first_contact, followup, funnel, inbox_state, media_store, messaging, meta_spend, response_times, suggestions, traffic
+from app.services import after_hours, autofollow, autostage, car_deal, channels, comments, deals, handover, invalid_contact, lead_profile, trash, notify, products, evolution_client, ownership, receipts, first_contact, followup, funnel, inbox_state, media_store, messaging, meta_spend, new_conversations, response_times, suggestions, traffic
 from app.services.conversions.dispatcher import dispatch_stage_conversion
 from app.routers.quick_replies import replies_for_js
 from app.services.people import removed_user_ids, team_members
@@ -3547,6 +3547,9 @@ def dashboard_view(
             "older": sum(1 for lead in sales if range_from and lead.created_at < range_from),
         }
 
+    # 💬 novas conversas por dia (qualquer canal): cliente que mandou mensagem sem ter mandado nos 3 dias antes
+    new_convs = new_conversations.daily(db, tenant.id, range_from, range_to, seller) if aba == "comercial" else None
+
     # ---- KPIs fixos (sempre sobre a base inteira do tenant) ----
     total_leads = len(leads)
     new_24h = sum(1 for lead in leads if lead.created_at >= last_24h)
@@ -3730,6 +3733,7 @@ def dashboard_view(
             "open_no_contact_24h": open_no_contact_24h,
             "won_count": len(won_leads),
             "sales_box": sales_box,
+            "new_convs": new_convs,
             "revenue": revenue,
             "best_creative": best_creative,
             "stage_counts": stage_counts,
