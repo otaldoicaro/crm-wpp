@@ -137,7 +137,7 @@ def process_event(db: Session, payload: dict) -> list:
             if message is not None and message.media_id:
                 media_ids.append(message.id)
         if kind == "messages":
-            _apply_chat_unread(db, number, payload.get("chat") or {})  # respondeu no celular: o contador zera
+            _apply_chat_unread(db, number, payload.get("chat") or {}, from_chats_event=False)  # respondeu no celular: o contador zera
         return media_ids
     if kind == "call":
         _apply_call(db, number, payload)
@@ -152,7 +152,7 @@ def process_event(db: Session, payload: dict) -> list:
         _apply_chat_labels(db, number, payload.get("chat") or {})
         return []
     if kind == "chats":
-        _apply_chat_unread(db, number, payload.get("chat") or {})
+        _apply_chat_unread(db, number, payload.get("chat") or {}, from_chats_event=True)
         return []
     _sample(kind or "desconhecido", payload)
     return []
@@ -221,11 +221,21 @@ def _apply_self_reads(db: Session, number: WhatsAppNumber, event: dict) -> None:
 _unread: dict = {}  # (número, conversa) -> último contador de não lidas que a UAZapi mandou
 
 
-def _apply_chat_unread(db: Session, number: WhatsAppNumber, chat: dict) -> bool:
+SEEN_GRACE = 5  # segundos: mensagem que acabou de chegar não é dada como lida por um aviso "0" atrasado
+
+
+def _apply_chat_unread(db: Session, number: WhatsAppNumber, chat: dict, from_chats_event: bool = False) -> bool:
     """📬 O vendedor abriu a conversa no celular (ou respondeu por lá): o contador de não lidas da UAZapi
-    (chat.wa_unreadCount) passa de 1+ pra 0 e a conversa sai das não lidas do CRM. A UAZapi não manda o
-    recibo "lido por mim" que o Evolution mandava, então é por esse contador que o CRM fica sabendo.
-    Só conta a passagem de 1+ pra 0: se a UAZapi mandasse sempre 0, nada seria marcado como lido à toa."""
+    (chat.wa_unreadCount) zera e a conversa sai das não lidas do CRM. A UAZapi não manda o recibo
+    "lido por mim" que o Evolution mandava, então é por esse contador que o CRM fica sabendo.
+    - Aviso de conversa ("chats"): contador 0 = o celular leu tudo. Vale sempre (antes só valia se o CRM
+      tivesse visto o contador em 1+, e isso se perdia quando o CRM reiniciava ou o aviso de 1 não vinha:
+      por isso em alguns vendedores sumia e em outros não). Marca como vista só até a última mensagem do
+      cliente que chegou há mais de alguns segundos, pra um 0 atrasado não esconder mensagem nova.
+    - Junto de uma mensagem ("messages"): o contador pode vir ainda sem a mensagem nova contada, então só
+      vale a passagem de 1+ pra 0."""
+    import datetime
+
     from app.services import inbox_state
     from app.services.lead_match import find_lead_by_phone
 
@@ -243,13 +253,20 @@ def _apply_chat_unread(db: Session, number: WhatsAppNumber, chat: dict) -> bool:
     _unread[key] = count
     if len(_unread) > 50000:
         _unread.clear()
-    if count > 0 or not before:
+    if count > 0 or not (before or from_chats_event):
         return False
-    phone = _contact_phone(db, {}, chat)
+    phone = _contact_phone(db, {}, chat, number)
     lead = find_lead_by_phone(db, number.tenant_id, phone) if phone else None
-    if lead is None or lead.deleted_at:
+    if lead is None or lead.deleted_at or lead.last_inbound_at is None:
         return False
-    inbox_state.mark_seen_by_seller(lead)
+    seen = lead.last_inbound_at
+    if from_chats_event and not before:
+        limit = datetime.datetime.utcnow() - datetime.timedelta(seconds=SEEN_GRACE)
+        if seen > limit:
+            return False  # a mensagem do cliente acabou de chegar: um 0 agora pode ser aviso atrasado
+    if lead.seen_at is not None and lead.seen_at >= seen:
+        return False
+    inbox_state.mark_seen_by_seller(lead, seen)
     db.add(lead)
     db.commit()
     return True
