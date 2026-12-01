@@ -63,7 +63,21 @@ Durante o dia, só o que for urgente.
 ## 5. Links do cliente
 - Todo link que o cliente vê (convite, rodízio `/go`, formulário) usa o domínio dele: `app.tenancy.public_url(tenant)`.
 
-## 6. Como falar com a equipe
+## 6. Conversas e "salvar o contexto"
+O time usa **uma conta do Claude compartilhada**: todo mundo vê as mesmas conversas.
+- **Continuar um assunto = entrar na conversa que já existe** daquele cliente/assunto. A conversa nova começa com
+  "Cliente: <nome> — <assunto>", pra o título ficar fácil de achar na lista.
+- Uma pessoa por vez em cada conversa. Se alguém estiver mexendo, a outra espera ou abre outra conversa.
+- Conversa longa gasta mais. Quando ficar muito longa (ou o assunto acabar), sugira salvar o contexto e seguir numa
+  conversa nova. O que importa fica no arquivo do cliente (`docs/clientes/<identificador>.md`), que toda conversa
+  nova lê sozinha.
+- Quando a pessoa disser **"salva o contexto"**, atualize o arquivo do cliente: o que foi feito, decisões combinadas,
+  o que ficou pendente, recursos ligados. Sem senha, telefone ou nome de vendedor (repositório público).
+- Publique só esse arquivo (regra 3; não precisa rodar o instalador) e diga à pessoa: "✅ Contexto salvo. Pode abrir uma
+  conversa nova e começar com: *Cliente: <nome>. Continuar: <assunto>.*"
+- Em conversa nova, leia o arquivo do cliente e a seção "Pendências" antes de qualquer coisa.
+
+## 7. Como falar com a equipe
 - A equipe não é técnica. Fale em português, simples, com o caminho exato de cliques ou o comando pronto pra colar.
 - Nada de jargão (branch, merge, pull request, deploy): diga "publicar", "atualizar o servidor".
 - **Cliente novo** (ou cliente sem arquivo em `docs/clientes/`): siga `docs/clientes/NOVO_CLIENTE.md`. Ele diz o que

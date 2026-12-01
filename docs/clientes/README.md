@@ -16,6 +16,7 @@ Um arquivo por cliente. **Leia o do cliente da conversa antes de mexer em qualqu
   `docker exec -i crm-app python -m scripts.recurso lista <identificador>` (a pessoa roda e manda o print).
 - Cada CRM só vê em ⚙ Configurações o que ele usa (`app/features.py` → `menu`).
 - Quando uma mudança `[Só <Cliente>]` for publicada, acrescente uma linha em "Histórico" do arquivo do cliente.
+- Conta do Claude compartilhada: continuar um assunto = entrar na conversa que já existe. "Salva o contexto" = atualizar o arquivo do cliente antes de seguir numa conversa nova (`CLAUDE.md`, regra 6).
 
 ## O que vale pra todos (resumo)
 - Um sistema só, um servidor só (VPS Hostinger), um banco só. Cada cliente é um *tenant*, separado por `tenant_id`.
