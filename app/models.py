@@ -45,6 +45,9 @@ class Tenant(Base):
     segment: Mapped[str] = mapped_column(String(40), default="autopecas")
     # recursos ligados só pra este cliente (app/features.py); vazio = padrão do ramo
     features: Mapped[str] = mapped_column(String(300), default="")
+    # o que aparece em ⚙ Configurações deste cliente (app/features.py → menu): recursos e blocos que ele usa.
+    # Vazio = só o que já está ligado/em uso. Recurso de outro cliente nem aparece aqui.
+    features_menu: Mapped[str] = mapped_column(Text, default="")
     # segredo do link de convite (/convite/{token}) pra vendedor criar o próprio login; vazio = sem link
     invite_token: Mapped[str] = mapped_column(String(40), default="", index=True)
     # contas de anúncio do Meta deste cliente ("123,456", sem o act_): descobertas sozinhas pelos

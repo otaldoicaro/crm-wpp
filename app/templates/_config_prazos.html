@@ -27,17 +27,23 @@
   </label>
   <p class="muted">Formato: <code>seg-sex 07:30-17:30; sab 09:00-16:00</code> (dia que não aparece = fechado).</p>
 
+  {% if "proximo_contato" in menu %}
   <h3>📅 Próximo contato obrigatório</h3>
+  <input type="hidden" name="next_step_form" value="1">
   <label class="check"><input type="checkbox" name="require_next_step" value="1" {{ "checked" if tenant.require_next_step }}>
     Leads em Qualificado em diante precisam ter o próximo contato agendado (data + nota). Sem agendamento, ou com a data vencida, aparecem como atrasados.
   </label>
   <p class="muted">Bom pra vendas mais longas (serviços, projetos). Pra venda rápida, os prazos por etapa costumam bastar.</p>
 
 
+  {% endif %}
+  {% if "selos_campanha" in menu %}
   <h3 id="selos-campanha">🤝 Selos de campanha</h3>
   <p class="muted">Lead que veio de uma campanha com uma sigla no nome (utm_campaign / nome da campanha no Meta ou Google) ganha um selo no topo da conversa, na ficha e no card do Pipeline.
     Uma regra por linha: <b>SIGLA = Selo</b>. A sigla vale como palavra inteira (PARC pega “[PARC] Oficinas”, mas não “Parcelado”).</p>
   <textarea name="campaign_tags" rows="3" style="width:100%;max-width:420px" placeholder="PARC = 🤝 PARCEIROS">{{ tenant.campaign_tags or "" }}</textarea>
+  {% endif %}
+  {% if "etiquetas_venda" in menu %}
   <h3 id="etiquetas-whatsapp">🏷️ Etiquetas do WhatsApp Business</h3>
   <p class="muted">Quando o vendedor põe ou tira uma etiqueta numa conversa (no celular ou no WhatsApp Web), aparece um registro na conversa do CRM.
     Marque abaixo as etiquetas que querem dizer <b>venda feita</b>: pôr uma delas fecha a venda (etapa Ganho) com o último preço enviado{% if "funil_manual" in features_on %} — no funil manual, vira 💡 sugestão pro vendedor confirmar{% endif %}.
@@ -56,9 +62,11 @@
   {% endif %}
   <label style="display:block;margin-top:6px">Outra etiqueta de venda (escreva o nome igual ao do WhatsApp; várias separadas por vírgula):
     <input name="wa_sale_labels_extra" style="width:100%;max-width:420px" placeholder="ex: Pago, Pedido finalizado"></label>
-</section>
+{% endif %}
+  </section>
 <section class="cfg-sec" data-aba="mensagens" {% if aba != "mensagens" %}hidden{% endif %}>
   <p class="muted" style="margin-top:0">Tudo que sai sozinho pro cliente. Cada uma só funciona se estiver ligada (aqui ou em ⚙️ Recursos).</p>
+  {% if "msg_formulario" in menu %}
   <h3 id="mensagem-automatica" style="margin-top:0">🤖 Mensagem automática pro lead do formulário</h3>
   <label class="check"><input type="checkbox" name="auto_hello_enabled" value="1" {{ "checked" if tenant.auto_hello_enabled }}>
     Quem preenche o formulário e não chama no WhatsApp recebe esta mensagem depois de
@@ -68,12 +76,16 @@
   <textarea name="auto_hello_text" rows="7" style="width:100%;max-width:560px;margin-top:8px">{{ tenant.auto_hello_text or hello_default }}</textarea>
   <p class="muted">Dá pra usar: {nome} (1º nome do cliente) · {vendedor} · {carro} (carros marcados no site) · {peca} (sem SKU nem preço) · {ano} · {marca} · {modelo} · {empresa}.
     Se o formulário não tiver algum dado, a linha com ele não vai. Só manda das 8h às 21h (formulário de madrugada recebe às 8h) e uma vez por lead.</p>
+  {% if has_dispatch %}
   <p class="muted" style="margin-top:8px">📤 <b>Números de disparo:</b> se algum WhatsApp estiver marcado como “Número de disparo” (menu WhatsApp), a 1ª mensagem sai só por eles, em rodízio, e nunca pelo WhatsApp do vendedor ou da loja. O vendedor do rodízio responde pelo CRM.
     No máximo <input type="number" min="1" max="200" name="dispatch_daily_limit" value="{{ tenant.dispatch_daily_limit or 30 }}" style="width:70px"> primeiras mensagens por número de disparo por dia; passou disso, os próximos leads esperam o dia seguinte.</p>
+  {% endif %}
   <label style="display:block;margin-top:10px"><b>Quando o formulário não diz a peça (ou o carro)</b> — o lead vai só pra Em atendimento:</label>
   <textarea name="auto_hello_generic_text" rows="4" style="width:100%;max-width:560px;margin-top:6px">{{ tenant.auto_hello_generic_text or hello_generic_default }}</textarea>
   <p class="muted">Dá pra usar {nome}, {vendedor} e {empresa}.</p>
 
+  {% endif %}
+  {% if "followup_automatico" in menu or "followup_so_24h" in menu %}
   <h3 id="followup-automatico">🤖 Follow-up automático {% if "followup_automatico" in features_on or autofu_only_first %}<span class="goal-ok" style="font-size:.8rem">ligado</span>{% else %}<span class="muted" style="font-size:.8rem">(desligado — ligue na aba ⚙️ Recursos)</span>{% endif %}</h3>
   {% if autofu_only_first %}
   <p class="muted">Só de 24h: a gente chamou o cliente e ele não respondeu em 24h → sai esta mensagem, uma vez. Sai pelo WhatsApp do vendedor do lead, só no horário de atendimento acima, e só pras conversas depois de ligar.</p>
@@ -88,6 +100,8 @@
   <p class="muted">{nome} = 1º nome do cliente (ex: Renato). Sem nome, a 2ª começa com “Opa, tudo bem? Como parece…”.</p>
   {% endif %}
 
+  {% endif %}
+  {% if "mensagem_fora_horario" in menu %}
   <h3 id="fora-do-horario">🌙 Mensagem fora do horário {% if "mensagem_fora_horario" in features_on %}<span class="goal-ok" style="font-size:.8rem">ligado</span>{% else %}<span class="muted" style="font-size:.8rem">(desligado — ligue na aba ⚙️ Recursos)</span>{% endif %}</h3>
   <p class="muted">O cliente escreveu com a loja fechada ({{ after_hours_label }}): sai esta resposta pelo WhatsApp onde ele escreveu, uma vez por noite.
     Não sai se o vendedor falou com ele nos últimos 30 minutos, e o cliente continua aparecendo como aguardando resposta.</p>
@@ -100,6 +114,7 @@
   <p class="muted">Dá pra usar: {nome} (1º nome do cliente) · {vendedor} · {empresa} · {horario} (o horário de atendimento acima, por extenso) ·
     {retorno} (“hoje cedo”, “amanhã cedo” ou “segunda cedinho”) · {Dia} / {dia} (“Amanhã” / “amanhã”, “Segunda” / “segunda”, “Hoje” / “hoje”), conforme quando a loja abre de novo.</p>
 
+  {% endif %}
   {% if "agendamentos" in features_on %}
   {% set at = agenda_texts_for(tenant) %}
   <h3 id="agendamentos">📅 Agendamentos</h3>
@@ -114,6 +129,7 @@
 </section>
 <section class="cfg-sec" data-aba="recursos" {% if aba != "recursos" %}hidden{% endif %}>
   <h3 id="recursos" style="margin-top:0">⚙️ Recursos deste CRM <span class="muted" style="font-size:.85rem;font-weight:400">— liga/desliga, vale só pra {{ tenant.name }}</span></h3>
+  <p class="muted">Aqui só aparece o que este CRM usa. Precisa de outro recurso? Peça pra Agência Junta.</p>
   <input type="hidden" name="features_form" value="1">
   {% for group, keys in feature_groups %}
   <fieldset class="cfg-features">

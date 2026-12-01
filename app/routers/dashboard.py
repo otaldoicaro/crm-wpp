@@ -847,7 +847,9 @@ def settings_page(
     ctx = {"tenant": tenant, "user": user, "active_nav": "config", "aba": aba, "is_admin": True}
     if aba != "integracoes":  # as 3 abas são um formulário só (salva tudo junto); a aba só escolhe o que aparece
         ctx.update({
-            "feature_groups": features.grouped(),
+            "feature_groups": features.grouped(tenant), "menu": features.menu(tenant),
+            "has_dispatch": db.query(WhatsAppNumber.id).filter(WhatsAppNumber.tenant_id == tenant.id, WhatsAppNumber.is_active.is_(True),
+                                                               WhatsAppNumber.dispatch.is_(True)).first() is not None,
             "stages": funnel._stages(db, tenant.id),
             "hello_default": first_contact.default_text(tenant).replace("{empresa}", tenant.name),
             "hello_generic_default": first_contact.generic_text(SimpleNamespace(auto_hello_generic_text="", segment=tenant.segment))
@@ -923,20 +925,22 @@ async def save_deadlines(
             if f"sla_{st.id}" in form:
                 st.sla_hours = hours(f"sla_{st.id}")
         tenant.followup_hours = hours("followup_hours", 24) or 24
-        tenant.require_next_step = form.get("require_next_step") == "1"
+        if "next_step_form" in form:  # bloco só aparece no CRM que usa (features.menu)
+            tenant.require_next_step = form.get("require_next_step") == "1"
         if "business_hours" in form:
             tenant.business_hours = str(form.get("business_hours", "")).strip()[:200] or response_times.DEFAULT_HOURS
-        tenant.auto_hello_enabled = form.get("auto_hello_enabled") == "1"
-        tenant.auto_hello_minutes = max(1, min(60, hours("auto_hello_minutes", 3) or 3))
         if "dispatch_daily_limit" in form:
             tenant.dispatch_daily_limit = max(1, min(200, hours("dispatch_daily_limit", 30) or 30))
-        text = str(form.get("auto_hello_text", "")).replace("\r\n", "\n").strip()
-        default = first_contact.default_text(tenant).replace("{empresa}", tenant.name)
-        tenant.auto_hello_text = "" if text == default else text[:1500]  # igual ao padrão: segue o padrão
-        generic = str(form.get("auto_hello_generic_text", "")).replace("\r\n", "\n").strip()
-        generic_default = first_contact.generic_text(SimpleNamespace(auto_hello_generic_text="", segment=tenant.segment)).replace(
-            "{empresa}", tenant.name)
-        tenant.auto_hello_generic_text = "" if generic == generic_default else generic[:1500]
+        if "auto_hello_text" in form:  # 🤖 bloco só aparece no CRM que usa (features.menu)
+            tenant.auto_hello_enabled = form.get("auto_hello_enabled") == "1"
+            tenant.auto_hello_minutes = max(1, min(60, hours("auto_hello_minutes", 3) or 3))
+            text = str(form.get("auto_hello_text", "")).replace("\r\n", "\n").strip()
+            default = first_contact.default_text(tenant).replace("{empresa}", tenant.name)
+            tenant.auto_hello_text = "" if text == default else text[:1500]  # igual ao padrão: segue o padrão
+            generic = str(form.get("auto_hello_generic_text", "")).replace("\r\n", "\n").strip()
+            generic_default = first_contact.generic_text(SimpleNamespace(auto_hello_generic_text="", segment=tenant.segment)).replace(
+                "{empresa}", tenant.name)
+            tenant.auto_hello_generic_text = "" if generic == generic_default else generic[:1500]
         for field, default in (("autofu_text1", autofollow.default_text1(tenant)), ("autofu_text2", autofollow.DEFAULT_TEXT2)):
             if field in form:
                 value = str(form.get(field, "")).replace("\r\n", "\n").strip()
@@ -972,7 +976,9 @@ async def save_deadlines(
             tenant.wa_sale_labels = ", ".join(names)[:1000]
         if form.get("features_form") == "1":
             was_on = autofollow.is_on(tenant)
-            tenant.features = features.store(form.getlist("feature"))
+            # o que aparece hoje continua aparecendo (desligar não some com a opção da tela)
+            tenant.features_menu = features.store_menu(features.menu(tenant))
+            tenant.features = features.store_from_screen(tenant, form.getlist("feature"))
             funnel.apply_features(db, tenant)  # 📅 Agendamento / ❄️ Lead frio
             if autofollow.is_on(tenant) != was_on:
                 tenant.autofu_since = None  # ligou agora: vale só daqui pra frente (autofollow.run marca a hora)

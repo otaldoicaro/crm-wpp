@@ -8,8 +8,13 @@
   </div>
 </div>
 <nav class="dash-tabs">
-  {% for key, label in (("prazos", "🧭 Funil e prazos"), ("mensagens", "🤖 Mensagens automáticas"), ("recursos", "⚙️ Recursos"), ("integracoes", "🔌 Integrações")) %}
-  <a class="dash-tab {{ 'on' if aba == key }}" href="/configuracoes?aba={{ key }}">{{ label }}</a>
+  {# cada CRM só vê as abas que usa (app/features.py → menu); Integrações aparece sempre #}
+  {% set has_msgs = menu is not defined or ("msg_formulario" in menu or "followup_automatico" in menu or "followup_so_24h" in menu
+                    or "mensagem_fora_horario" in menu or "agendamentos" in menu) %}
+  {% set has_feats = menu is not defined or (feature_groups | length > 0) %}
+  {% for key, label, show in (("prazos", "🧭 Funil e prazos", true), ("mensagens", "🤖 Mensagens automáticas", has_msgs),
+                              ("recursos", "⚙️ Recursos", has_feats), ("integracoes", "🔌 Integrações", true)) %}
+  {% if show or aba == key %}<a class="dash-tab {{ 'on' if aba == key }}" href="/configuracoes?aba={{ key }}">{{ label }}</a>{% endif %}
   {% endfor %}
 </nav>
 {% if request.query_params.get("salvo") and aba != "integracoes" %}<p class="capi-msg">✅ Salvo.</p>{% endif %}

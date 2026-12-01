@@ -74,12 +74,64 @@ GROUPS = [
 ]
 
 
-def grouped() -> list:
-    """[(assunto, [chaves])] na ordem da tela, com o que não está em GROUPS no fim ("Outros")."""
+# Blocos de ⚙ Configurações que não são liga/desliga, mas só aparecem no CRM que usa (ou que pediu pra ver)
+BLOCKS = {
+    "proximo_contato": "📅 Próximo contato obrigatório (aba Funil e prazos)",
+    "selos_campanha": "🤝 Selos de campanha (aba Funil e prazos)",
+    "etiquetas_venda": "🏷️ Etiquetas do WhatsApp que contam como venda (aba Funil e prazos)",
+    "msg_formulario": "🤖 Mensagem automática pro lead do formulário (aba Mensagens automáticas)",
+}
+# Recursos de infraestrutura: ficam fora da tela (liga/desliga só pelo scripts.recurso)
+SCREEN_HIDDEN = {"uazapi"}
+
+
+def _in_use(tenant, key: str) -> bool:
+    """Bloco que o cliente já usa aparece sempre (esconder não pode apagar o que está valendo)."""
+    if key == "proximo_contato":
+        return bool(getattr(tenant, "require_next_step", False))
+    if key == "selos_campanha":
+        return bool((getattr(tenant, "campaign_tags", "") or "").strip())
+    if key == "etiquetas_venda":
+        return bool((getattr(tenant, "wa_sale_labels", "") or "").strip())
+    if key == "msg_formulario":
+        return bool(getattr(tenant, "auto_hello_enabled", False) or (getattr(tenant, "auto_hello_text", "") or "").strip()
+                    or (getattr(tenant, "auto_hello_generic_text", "") or "").strip())
+    return False
+
+
+def menu(tenant) -> set:
+    """Chaves (recursos e blocos) que aparecem em ⚙ Configurações deste cliente: as que ele pediu pra ver
+    (tenant.features_menu, gravado pelo scripts.recurso) + as ligadas/em uso. As dos outros clientes nem aparecem."""
+    shown = {k for k in (getattr(tenant, "features_menu", "") or "").split(",") if k in FEATURES or k in BLOCKS}
+    shown |= enabled(tenant)
+    shown |= {k for k in BLOCKS if _in_use(tenant, k)}
+    return shown - SCREEN_HIDDEN
+
+
+def shows(tenant, key: str) -> bool:
+    return key in menu(tenant)
+
+
+def store_menu(keys) -> str:
+    keys = set(keys)
+    return ",".join([k for k in FEATURES if k in keys] + [k for k in BLOCKS if k in keys])
+
+
+def grouped(tenant=None) -> list:
+    """[(assunto, [chaves])] na ordem da tela, com o que não está em GROUPS no fim ("Outros").
+    Com o cliente: só os recursos que aparecem pra ele (menu)."""
+    allowed = menu(tenant) if tenant is not None else set(FEATURES)
     seen = {k for _, keys in GROUPS for k in keys}
-    groups = [(name, [k for k in keys if k in FEATURES]) for name, keys in GROUPS]
-    rest = [k for k in FEATURES if k not in seen]
+    groups = [(name, [k for k in keys if k in FEATURES and k in allowed]) for name, keys in GROUPS]
+    rest = [k for k in FEATURES if k not in seen and k in allowed]
     return [g for g in groups if g[1]] + ([("Outros", rest)] if rest else [])
+
+
+def store_from_screen(tenant, checked) -> str:
+    """Salvar a aba ⚙️ Recursos: só mexe no que aparece na tela; o resto (escondido) fica como estava."""
+    shown = {k for k in menu(tenant) if k in FEATURES}
+    keep = enabled(tenant) - shown
+    return store(keep | (set(checked) & shown))
 
 
 DEFAULTS_BY_SEGMENT = {
