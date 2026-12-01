@@ -375,17 +375,25 @@ def _referral_from_context(context_info: dict):
     """Anúncio "Clique para WhatsApp" da Meta: no protocolo do WhatsApp Web a
     info do anúncio vem em contextInfo.externalAdReply. Convertemos pro mesmo
     formato do `referral` da Cloud API, pra reaproveitar a mesma atribuição."""
-    ad = context_info.get("externalAdReply") or {}
+    ad = context_info.get("externalAdReply") or context_info.get("ExternalAdReply") or {}
     if not ad:
         return None
     logger.info("evolution: mensagem veio de anúncio: %s", {k: v for k, v in ad.items() if k not in ("thumbnail", "jpegThumbnail")})
+    # o Evolution escreve "sourceId"/"sourceUrl"; a UAZAPI (whatsmeow) escreve "sourceID"/"sourceURL":
+    # lê sem ligar pra maiúscula, senão o lead do anúncio chega sem o id e não liga com a campanha
+    lower = {str(k).lower(): v for k, v in ad.items()}
+
+    def get(name: str) -> str:
+        value = lower.get(name.lower())
+        return str(value) if value not in (None, "") else ""
+
     return {
-        "source_id": ad.get("sourceId", ""),
-        "source_url": ad.get("sourceUrl", ""),
-        "headline": ad.get("title", ""),
-        "body": ad.get("body", ""),
-        "source_type": ad.get("sourceType", ""),
-        "ctwa_clid": ad.get("ctwaClid", "") or context_info.get("ctwaClid", ""),
+        "source_id": get("sourceId"),
+        "source_url": get("sourceUrl"),
+        "headline": get("title"),
+        "body": get("body"),
+        "source_type": get("sourceType"),
+        "ctwa_clid": get("ctwaClid") or str(context_info.get("ctwaClid") or context_info.get("ctwaCLID") or ""),
     }
 
 
