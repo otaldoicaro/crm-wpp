@@ -1,0 +1,38 @@
+# 🚀 Publicar pelo Claude na Web (claude.ai/code)
+# O Claude na Web só consegue enviar pro branch da conversa (claude/...). Quando a pessoa diz "pode publicar",
+# o Claude faz o último commit com "#publicar" na mensagem e envia; este robô põe o trabalho no main
+# (o que o servidor puxa quando alguém roda o instalador). Sem "#publicar" nada vai pro main.
+name: Publicar no main
+
+on:
+  push:
+    branches: ["claude/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar-main  # uma publicação por vez
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    if: contains(github.event.head_commit.message, '#publicar')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Juntar com o main e publicar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          if ! git rebase origin/main; then
+            git rebase --abort
+            echo "::error::Conflito com o que outra pessoa publicou. Peça pro Claude: 'deu conflito, junte com o main e publique de novo'."
+            exit 1
+          fi
+          python3 -m compileall -q app scripts
+          git push origin HEAD:main
+          echo "✅ Publicado no main: $(git log -1 --format=%s | cut -c1-120)"
