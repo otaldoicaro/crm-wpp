@@ -145,6 +145,9 @@
             <form method="post" action="/equipe/{{ u.id }}/ativo" onsubmit="return confirm('{{ 'Desativar' if u.is_active else 'Reativar' }} {{ u.name|e }}?{{ ' Ele não consegue entrar até ser reativado.' if u.is_active else '' }}')">
               <button class="btn ghost small" type="submit">{{ "Desativar" if u.is_active else "Reativar" }}</button>
             </form>
+            {% if all_leads.get(u.id, 0) %}
+            <button type="button" class="btn ghost small pass-all-btn" data-id="{{ u.id }}" data-name="{{ u.name }}" data-open="{{ open_leads.get(u.id, 0) }}" data-all="{{ all_leads.get(u.id, 0) }}" title="Passar os leads de {{ u.name }} pra outra pessoa de uma vez">↪ Passar leads</button>
+            {% endif %}
             <button type="button" class="btn danger small remove-btn" data-id="{{ u.id }}" data-name="{{ u.name }}" data-leads="{{ open_leads.get(u.id, 0) }}" data-whatsapp="{{ 1 if n else 0 }}">Remover</button>
           </div>
           {% endif %}
@@ -237,6 +240,26 @@
   </form>
 </dialog>
 
+<dialog class="confirm-dialog" id="passAllDialog">
+  <form method="post" id="passAllForm" onsubmit="this.querySelector('[type=submit]').disabled = true">
+    <h3>↪ Passar os leads de <span id="paName"></span></h3>
+    <label>Pra quem:
+      <select name="para" id="paTo" required>
+        <option value="">Escolha…</option>
+        {% for p in pass_targets %}<option value="{{ p.id }}">{{ p.name }}{{ " (Admin)" if p.role == "admin" }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="check-line"><input type="radio" name="quais" value="abertos" checked> Só os em aberto (<b id="paOpen"></b>) — vendas ganhas e perdidas continuam no nome de quem atendeu</label>
+    <label class="check-line"><input type="radio" name="quais" value="todos"> Todos (<b id="paAll"></b>), inclusive ganhos e perdidos</label>
+    <label class="check-line"><input type="checkbox" name="trocar_numero" value="1"> As próximas mensagens saem pelo WhatsApp de quem recebe (o cliente passa a falar com outro número). Sem marcar, continua o mesmo WhatsApp.</label>
+    <p class="muted">O histórico vai junto, fica uma nota em cada conversa e elas chegam como não lidas pra quem recebe. Ninguém recebe mensagem.</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn ghost" id="paCancel">Cancelar</button>
+      <button type="submit" class="btn">Passar</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog class="confirm-dialog" id="rolesDialog">
   <h3>Salvar alterações de acesso?</h3>
   <ul id="rolesList"></ul>
@@ -290,6 +313,22 @@
     });
   });
   document.getElementById("rmCancel").addEventListener("click", function () { removeDialog.close(); });
+
+  // ↪ passar todos os leads de uma pessoa pra outra
+  var passAll = document.getElementById("passAllDialog");
+  document.querySelectorAll(".pass-all-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.getElementById("passAllForm").action = "/equipe/" + btn.dataset.id + "/passar-leads";
+      document.getElementById("paName").textContent = btn.dataset.name;
+      document.getElementById("paOpen").textContent = btn.dataset.open;
+      document.getElementById("paAll").textContent = btn.dataset.all;
+      var to = document.getElementById("paTo");
+      to.value = "";
+      Array.prototype.forEach.call(to.options, function (o) { o.hidden = o.value === btn.dataset.id; });
+      passAll.showModal();
+    });
+  });
+  document.getElementById("paCancel").addEventListener("click", function () { passAll.close(); });
 
   // 👥 equipes: cada vendedor numa equipe só (marcar numa tira das outras, na hora), aviso de mudança
   // não salva e "Salvar equipes" sem recarregar a página (nada se perde, a tela não volta pro topo)

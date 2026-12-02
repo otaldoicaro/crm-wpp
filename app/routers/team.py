@@ -78,6 +78,12 @@ def _team_page(request: Request, db: Session, tenant: Tenant, user: User, extra:
         .group_by(Lead.assigned_user_id)
         .all()
     )
+    all_leads = dict(
+        db.query(Lead.assigned_user_id, func.count(Lead.id))
+        .filter(Lead.tenant_id == tenant.id, Lead.deleted_at.is_(None), Lead.is_group.is_(False))
+        .group_by(Lead.assigned_user_id)
+        .all()
+    )
     # WhatsApps de cada pessoa (conectado primeiro) e os sem dono (número compartilhado)
     numbers = db.query(WhatsAppNumber).filter(WhatsAppNumber.tenant_id == tenant.id, WhatsAppNumber.is_active.is_(True),
                                               WhatsAppNumber.provider != "instagram").all()
@@ -108,6 +114,8 @@ def _team_page(request: Request, db: Session, tenant: Tenant, user: User, extra:
             "removed": removed,
             "duplicates": duplicates,
             "open_leads": open_leads,
+            "all_leads": all_leads,
+            "pass_targets": [u for u in users if u.is_active and not u.read_only],
             "rodizio_share": rodizio_share,
             "rodizio_with_pct": any((u.rodizio_peso or 0) > 0 for u in in_turn),
             "numbers_by_owner": numbers_by_owner,
@@ -237,6 +245,49 @@ def _save_team_groups(db: Session, tenant: Tenant, names: dict, chosen: dict, ne
     return {"equipe_de": {u.id: groups[u.team_id].name for u in db.query(User).filter(
         User.tenant_id == tenant.id, User.team_id.in_(list(groups) or [""]))},
             "nomes": {t.id: t.name for t in groups.values()}}
+
+
+@router.post("/equipe/{user_id}/passar-leads")
+def pass_all_leads(
+    user_id: str,
+    para: str = Form(""),
+    quais: str = Form("abertos"),
+    trocar_numero: str = Form(""),
+    db: Session = Depends(get_db),
+    tenant: Tenant = Depends(current_tenant),
+    user: User = Depends(current_user_required),
+):
+    """↪ Passa os leads de uma pessoa da equipe pra outra de uma vez (ex: vendedor que saiu). "abertos" deixa
+    os ganhos/perdidos com quem vendeu (relatório de vendas não muda); "todos" passa tudo. Mesma regra do
+    passar de dentro da conversa: histórico junto, nota na conversa, chega como não lida pra quem recebe."""
+    from app.routers.dashboard import _transfer
+    from app.services import inbox_state
+    from app.services.people import team_members
+
+    _require_admin(user)
+    member = db.get(User, user_id)
+    if not member or member.tenant_id != tenant.id:
+        raise HTTPException(status_code=404, detail="Pessoa não encontrada")
+    target = next((p for p in team_members(db, tenant.id, only_active=True) if p.id == para and p.id != member.id), None)
+    if target is None:
+        return RedirectResponse(url="/equipe?erro=" + quote("Escolha pra quem passar os leads."), status_code=302)
+    query = db.query(Lead).filter(Lead.tenant_id == tenant.id, Lead.assigned_user_id == member.id,
+                                  Lead.deleted_at.is_(None), Lead.is_group.is_(False))
+    if quais != "todos":
+        terminal = [s.id for s in db.query(PipelineStage).filter(PipelineStage.tenant_id == tenant.id) if s.is_won or s.is_lost]
+        if terminal:
+            query = query.filter((Lead.stage_id.is_(None)) | (Lead.stage_id.notin_(terminal)))
+    moved = []
+    for lead in query.all():
+        _transfer(db, tenant, user, lead, target, "1" if trocar_numero else "")
+        moved.append(lead.id)
+        if len(moved) % 200 == 0:
+            db.commit()
+    db.commit()
+    for lead_id in moved:
+        inbox_state.mark_unread(db, target.id, lead_id)  # chega destacado no Inbox de quem recebeu
+    db.commit()
+    return RedirectResponse(url=f"/equipe?repassados={len(moved)}&para={quote(target.name)}", status_code=302)
 
 
 @router.post("/equipe/{user_id}/{action}")

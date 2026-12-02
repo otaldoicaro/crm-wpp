@@ -109,6 +109,13 @@
     setTimeout(function () { var t = document.querySelector(".toast"); if (t) t.remove(); }, 5000);
   </script>
   {% endif %}
+  {% if request and request.query_params.get("repassados") %}
+  <div class="toast" role="status">↪ {{ request.query_params.get("repassados") }} lead(s) passado(s) pra {{ request.query_params.get("para", "") }}</div>
+  <script>
+    history.replaceState(null, "", location.pathname);
+    setTimeout(function () { var t = document.querySelector(".toast"); if (t) t.remove(); }, 6000);
+  </script>
+  {% endif %}
   {% if request and request.query_params.get("salvo") %}
   <div class="toast" role="status">✅ Informações salvas com sucesso</div>
   <script>
