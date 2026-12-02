@@ -31,7 +31,7 @@ Só publique quando a pessoa disser **"pode publicar"** (ou parecido) nesta conv
 **No Claude Code na Web (claude.ai/code)** — o Claude só consegue enviar pro branch da conversa (`claude/...`); um robô
 do GitHub (`.github/workflows/publicar.yml`) põe no `main` o que vier marcado com `#publicar`:
 1. `git fetch origin main && git rebase origin/main` (resolva os conflitos você mesmo) e teste de novo.
-2. Faça o último commit com a etiqueta e com uma linha `#publicar` na mensagem (pode ser um commit vazio:
+2. Atualize o arquivo do cliente (regra 6). Faça o último commit com a etiqueta e com uma linha `#publicar` na mensagem (pode ser um commit vazio:
    `git commit --allow-empty -m "[Só <Cliente>] publicar" -m "#publicar"`).
 3. `git push` pro branch da conversa.
 4. Espere 1 a 2 minutos e confira: `git fetch origin main && git log origin/main --oneline -5`. O commit tem que
@@ -63,19 +63,26 @@ Durante o dia, só o que for urgente.
 ## 5. Links do cliente
 - Todo link que o cliente vê (convite, rodízio `/go`, formulário) usa o domínio dele: `app.tenancy.public_url(tenant)`.
 
-## 6. Conversas e "salvar o contexto"
-O time usa **uma conta do Claude compartilhada**: todo mundo vê as mesmas conversas.
-- **Continuar um assunto = entrar na conversa que já existe** daquele cliente/assunto. A conversa nova começa com
-  "Cliente: <nome> — <assunto>", pra o título ficar fácil de achar na lista.
-- Uma pessoa por vez em cada conversa. Se alguém estiver mexendo, a outra espera ou abre outra conversa.
-- Conversa longa gasta mais. Quando ficar muito longa (ou o assunto acabar), sugira salvar o contexto e seguir numa
-  conversa nova. O que importa fica no arquivo do cliente (`docs/clientes/<identificador>.md`), que toda conversa
-  nova lê sozinha.
-- Quando a pessoa disser **"salva o contexto"**, atualize o arquivo do cliente: o que foi feito, decisões combinadas,
-  o que ficou pendente, recursos ligados. Sem senha, telefone ou nome de vendedor (repositório público).
-- Publique só esse arquivo (regra 3; não precisa rodar o instalador) e diga à pessoa: "✅ Contexto salvo. Pode abrir uma
-  conversa nova e começar com: *Cliente: <nome>. Continuar: <assunto>.*"
-- Em conversa nova, leia o arquivo do cliente e a seção "Pendências" antes de qualquer coisa.
+## 6. Conversas e contexto do cliente (o Claude salva sempre, sem pedirem)
+O time usa **uma conta do Claude compartilhada**: todo mundo vê as mesmas conversas, e outra pessoa pode abrir uma
+conversa sobre o mesmo cliente a qualquer hora. Por isso o arquivo do cliente (`docs/clientes/<identificador>.md`)
+tem que estar **sempre em dia**, sem ninguém precisar pedir.
+- **No começo da conversa**, leia o arquivo do cliente (principalmente "Pendências"). **Antes de cada pedido novo**,
+  `git fetch origin main && git rebase origin/main`; releia o arquivo só se ele mudou (outra conversa mexeu).
+- **O Claude atualiza o arquivo sozinho**, uma vez por assunto (não a cada mensagem): quando publicar algo, ou quando
+  o assunto terminar com decisão, recurso ligado/desligado ou algo pendente. Anote o que foi feito (com data), a decisão e o porquê, o que ficou
+  pendente (seção "Pendências"; tire o que foi resolvido) e os recursos ligados. Curto e direto.
+  Sem senha, telefone ou nome de vendedor (repositório público).
+- **Como publicar o arquivo:**
+  - Junto com a mudança: entra na mesma publicação (regra 3).
+  - Só conversa/decisão, sem mudança no CRM: publique só o arquivo na hora, **sem pedir "pode publicar"** (é anotação,
+    não muda o CRM; não precisa do instalador).
+  - Se a conversa tem mudança no CRM ainda não publicada, não publique o arquivo sozinho (levaria a mudança junto):
+    avise "📝 o contexto vai junto quando você disser *pode publicar*".
+- Depois de salvar, avise numa linha: "📝 Contexto do cliente atualizado."
+- **Continuar um assunto = entrar na conversa que já existe.** Conversa nova começa com "Cliente: <nome> — <assunto>",
+  pra o título ficar fácil de achar. Uma pessoa por vez em cada conversa.
+- Conversa muito longa gasta mais: sugira abrir uma nova (o contexto já está salvo).
 
 ## 7. Como falar com a equipe
 - A equipe não é técnica. Fale em português, simples, com o caminho exato de cliques ou o comando pronto pra colar.
