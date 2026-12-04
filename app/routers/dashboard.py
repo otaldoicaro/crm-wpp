@@ -1535,6 +1535,31 @@ def _msg_sig(db: Session, lead_id: Optional[str]) -> str:
     return f"{count}:{last.isoformat() if last else ''}:{size or 0}:{acks or 0}:{edits.isoformat() if edits else ''}"
 
 
+# 🔢 Contadores das abas do Inbox (Não lidas, Não respondidas, Interessados…): são ~10 contas sobre
+# todas as conversas do cliente. A atualização automática (a cada 3 s, pra cada pessoa) reaproveita a
+# última conta por até COUNTS_TTL segundos — antes refazia tudo a cada mensagem nova e o banco não dava
+# conta (Nova Viseu, 12/2026: banco a 190% de CPU). Abrir/recarregar a tela sempre conta de novo.
+COUNTS_TTL = 20
+_counts_cache: dict = {}
+_counts_lock = threading.Lock()
+
+
+def _inbox_counts(key: tuple, compute, use_cache: bool) -> dict:
+    now = time.monotonic()
+    if use_cache:
+        with _counts_lock:
+            hit = _counts_cache.get(key)
+        if hit and now - hit[0] < COUNTS_TTL:
+            return dict(hit[1])
+    counts = compute()
+    with _counts_lock:
+        if len(_counts_cache) > 2000:  # tira as velhas (cada pessoa/filtro tem a sua)
+            for old in [k for k, v in _counts_cache.items() if now - v[0] >= COUNTS_TTL]:
+                _counts_cache.pop(old, None)
+        _counts_cache[key] = (now, dict(counts))
+    return counts
+
+
 def _inbox_context(
     db: Session,
     tenant: Tenant,
@@ -1552,6 +1577,7 @@ def _inbox_context(
     fav: str = "",
     quando: str = "",
     marca: str = "",
+    cached_counts: bool = False,
 ) -> dict:
     if user.role != "admin":
         numero = ""
@@ -1559,20 +1585,25 @@ def _inbox_context(
     marca = marca if marca in INBOX_MARCAS else ""
     query, removed_ids = _inbox_query(db, tenant, user, busca, numero, vendedor, tipo, lidas, etapa, aviso, fav, quando, marca)
 
-    def count(status: str) -> int:  # quantas em cada situação, com os outros filtros atuais
-        q, _ = _inbox_query(db, tenant, user, "", numero, vendedor, tipo, status, etapa, aviso, fav, quando, marca)
-        return q.with_entities(func.count(func.distinct(Conversation.lead_id))).scalar() or 0
+    def compute_counts() -> dict:
+        def count(status: str) -> int:  # quantas em cada situação, com os outros filtros atuais
+            q, _ = _inbox_query(db, tenant, user, "", numero, vendedor, tipo, status, etapa, aviso, fav, quando, marca)
+            return q.with_entities(func.count(func.distinct(Conversation.lead_id))).scalar() or 0
 
-    status_counts = {key: count(key) for key, _ in INBOX_STATUSES}
+        status_counts = {key: count(key) for key, _ in INBOX_STATUSES}
 
-    def aviso_count(key: str) -> int:  # abas 🔥 Interessados / 💰 Venda a confirmar
-        q, _ = _inbox_query(db, tenant, user, "", numero, vendedor, tipo, "", etapa, key, fav, quando)
-        return q.with_entities(func.count(func.distinct(Conversation.lead_id))).scalar() or 0
+        def aviso_count(key: str) -> int:  # abas 🔥 Interessados / 💰 Venda a confirmar
+            q, _ = _inbox_query(db, tenant, user, "", numero, vendedor, tipo, "", etapa, key, fav, quando)
+            return q.with_entities(func.count(func.distinct(Conversation.lead_id))).scalar() or 0
 
-    status_counts["interesse"], status_counts["venda"] = aviso_count("interesse"), aviso_count("venda")
-    for key in (INBOX_MARCAS if user.role != "admin" else INBOX_FLAGS):  # abas ⚠️ Problema / 📌 Importante / ↪ Repassados
-        q, _ = _inbox_query(db, tenant, user, "", numero, vendedor, tipo, "", etapa, "", fav, quando, key)
-        status_counts[key] = q.with_entities(func.count(func.distinct(Conversation.lead_id))).scalar() or 0
+        status_counts["interesse"], status_counts["venda"] = aviso_count("interesse"), aviso_count("venda")
+        for key in (INBOX_MARCAS if user.role != "admin" else INBOX_FLAGS):  # abas ⚠️ Problema / 📌 Importante / ↪ Repassados
+            q, _ = _inbox_query(db, tenant, user, "", numero, vendedor, tipo, "", etapa, "", fav, quando, key)
+            status_counts[key] = q.with_entities(func.count(func.distinct(Conversation.lead_id))).scalar() or 0
+        return status_counts
+
+    counts_key = (tenant.id, user.id, user.role, numero, vendedor, tipo, etapa, aviso, fav, quando, marca)
+    status_counts = _inbox_counts(counts_key, compute_counts, cached_counts)
     unread_total, naolidas_total = status_counts["naorespondidas"], status_counts["naolidas"]
     conversations = _first_per_lead(
         query.options(joinedload(Conversation.lead).joinedload(Lead.assigned_user))  # sem 1 consulta por item
@@ -2342,7 +2373,8 @@ def inbox_refresh(
         return JSONResponse({"changed": False})  # nada novo: resposta mínima, sem desenhar nada
     if lead and current_msg_sig != ms:
         inbox_state.mark_read(db, user.id, lead)  # chegou mensagem na conversa que está aberta: já foi vista
-    ctx = _inbox_context(db, tenant, user, lead or None, busca, numero, vendedor, tipo, lidas, limit, ordem, etapa, aviso, fav, quando, marca)
+    ctx = _inbox_context(db, tenant, user, lead or None, busca, numero, vendedor, tipo, lidas, limit, ordem, etapa, aviso, fav, quando, marca,
+                         cached_counts=True)
     return JSONResponse(
         {
             "list_sig": ctx["list_sig"],
