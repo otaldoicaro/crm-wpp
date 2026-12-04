@@ -25,7 +25,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, unquote_plus
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.concurrency import run_in_threadpool
@@ -158,7 +158,7 @@ def _from_chatbot(payload: dict, page: str) -> dict:
     return {**from_url, "nome": pick(NAME_KEYS), "whatsapp": phone, "email": email,
             "pagina": page + (f" · {flat.get('url') or flat.get('page_url') or flat.get('pagina')}" if (flat.get("url") or flat.get("page_url") or flat.get("pagina")) else ""),
             "respostas": dict(list(answers.items())[:25]), **{k: v for k, v in profile.items() if v},
-            **{k: flat[k] for k in UTM_KEYS if flat.get(k)}}
+            **{k: unquote_plus(flat[k]) if k.startswith("utm_") else flat[k] for k in UTM_KEYS if flat.get(k)}}  # "search+|+BR" → "search | BR"
 
 
 # campos do chat que viram a 📋 ficha do lead (mesmos nomes do formulário da LP)

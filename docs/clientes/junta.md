@@ -51,3 +51,5 @@ Estado atual: `docker exec -i crm-app python -m scripts.recurso lista junta`.
 - 25/11/2026: 🎯 aba MQL no Dashboard.
 - 04/12/2026: 💬 Leadster: o CRM lê as UTMs e o gclid de dentro do endereço da página (antes o lead ficava "Direto" e
   não aparecia, nem como MQL, no 📣 Tráfego). Leads antigos: `scripts.origem_leadster junta --aplicar`.
+  Mesmo dia: o Leadster também manda utm_* com "+" no lugar do espaço e sem gclid → caíam em "Orgânico"
+  (`search+|+max+conv+|+BR+|+agência`). Agora o "+" vira espaço e o gclid do endereço entra; o script corrige os antigos.
