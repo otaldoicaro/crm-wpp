@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
-{% block title %}{{ lead.name or lead.phone }}{% endblock %}
+{% block title %}{{ lead|nome }}{% endblock %}
 {% block content %}
 <p>{% if voltar == "inbox" %}<a href="/inbox/{{ lead.id }}">&larr; voltar pra conversa</a>{% else %}<a href="/">&larr; voltar ao pipeline</a>{% endif %}</p>
 {% if lead.deleted_at %}
@@ -260,7 +260,7 @@
       <input type="hidden" name="voltar" value="/">
       <button class="btn ghost small" type="submit">Arquivar lead</button>
     </form>
-    <form method="post" action="/leads/{{ lead.id }}/excluir" onsubmit="return confirm('Excluir {{ (lead.name or lead.phone or 'este lead')|e }}?\n\nEle some do Pipeline, Inbox e Dashboard. Fica registrado na Lixeira quem excluiu, e o admin pode restaurar.')">
+    <form method="post" action="/leads/{{ lead.id }}/excluir" onsubmit="return confirm('Excluir {{ (lead|nome or 'este lead')|e }}?\n\nEle some do Pipeline, Inbox e Dashboard. Fica registrado na Lixeira quem excluiu, e o admin pode restaurar.')">
       <button class="btn danger small" type="submit">Excluir lead</button>
     </form>
   </div>

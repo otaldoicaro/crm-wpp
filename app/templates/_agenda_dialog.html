@@ -5,7 +5,7 @@
 <dialog class="agenda-dialog" id="agendaDialog-{{ lead.id }}">
   <form method="post" action="/leads/{{ lead.id }}/agendar">
     <input type="hidden" name="voltar" value="{{ voltar }}">
-    <h3>📅 {{ "Remarcar" if appt else "Agendar" }} visita · {{ lead.name or lead.phone }}</h3>
+    <h3>📅 {{ "Remarcar" if appt else "Agendar" }} visita · {{ lead|nome }}</h3>
     <label class="f">Carro de interesse <input name="carro" maxlength="200" value="{{ appt.car if appt else agenda_prefill.car }}" placeholder="ex: HB20 Comfort 2020"></label>
     <label class="f">Possível forma de pagamento
       <input name="pagamento" list="agendaPagamentos" maxlength="120" value="{{ appt.payment if appt else agenda_prefill.payment }}" placeholder="escolha ou escreva"></label>

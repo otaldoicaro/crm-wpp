@@ -11,7 +11,7 @@
     {% elif st == "agendado" and (a.at - now).total_seconds() <= 3600 %}<span class="agenda-tag soon">🔔 em {{ ((a.at - now).total_seconds() // 60)|int }} min</span>
     {% elif st in agenda.DONE_LABEL %}<span class="agenda-tag done">{{ agenda.DONE_LABEL[st] }}</span>{% endif %}
   </div>
-  <div class="agenda-row"><span>Cliente</span><b>{{ lead.name or lead.phone }}</b></div>
+  <div class="agenda-row"><span>Cliente</span><b>{{ lead|nome }}</b></div>
   {% if a.car %}<div class="agenda-row"><span>Carro</span>{{ a.car }}</div>{% endif %}
   {% if a.payment %}<div class="agenda-row"><span>Pagamento</span>{{ a.payment }}</div>{% endif %}
   <div class="muted agenda-who">{{ "Vendedor: " ~ a.user.name if a.user else "sem vendedor" }}{% if a.confirm_sent_at %} · ✉️ confirmação enviada{% endif %}{% if a.reminder_sent_at %} · lembrete enviado {{ a.reminder_sent_at|hora("%H:%M") }}{% elif a.reminder and st == "agendado" and tenant.agenda_reminder_hours %} · lembrete {{ tenant.agenda_reminder_hours }}h antes{% endif %}{% if st == "a_confirmar" %} · vira “Prazo atrasado” às {{ (a.at + agenda.CONFIRM_AFTER)|hora("%H:%M") }}{% endif %}</div>

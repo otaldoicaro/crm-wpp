@@ -4,7 +4,7 @@
   <a class="team-open-full" href="/inbox/{{ lead.id }}" title="Abrir no Inbox completo">abrir no Inbox ↗</a>
 </div>
 <div class="team-thread-who">
-  <b>{{ lead.name or lead.phone }}</b>{% if lead.tag %} <span class="tag-badge {{ lead.tag }}">{{ "Cliente" if lead.tag == "cliente" else "Outro" }}</span>{% endif %}
+  <b>{{ lead|nome }}</b>{% if lead.tag %} <span class="tag-badge {{ lead.tag }}">{{ "Cliente" if lead.tag == "cliente" else "Outro" }}</span>{% endif %}
   <div class="muted">{{ lead.phone|contato }}</div>
   {{ m.tempo_atendimento(lead, closed=closed) }}
   {{ m.followup_tags(lead) }}

@@ -15,7 +15,7 @@
     </nav>
     {% for t in threads %}
     <a class="recado-item {{ 'active' if selected and t.lead.id == selected.id }} {{ 'waiting' if t.waiting and not arquivados }}" href="/recados?lead={{ t.lead.id }}{{ '&arquivados=1' if arquivados }}">
-      <div class="recado-row1"><b>{{ t.lead.name or t.lead.phone }}</b><span class="muted">{{ t.last.created_at|hora("%d/%m %H:%M") }}</span></div>
+      <div class="recado-row1"><b>{{ t.lead|nome }}</b><span class="muted">{{ t.last.created_at|hora("%d/%m %H:%M") }}</span></div>
       <div class="muted recado-preview">{{ (t.last.author.name.split(" ")[0]|title) if t.last.author else "—" }}: {{ t.last.body[:80] }}</div>
       {% if t.waiting and not arquivados %}<span class="recado-dot" title="Esperando sua resposta"></span>{% endif %}
     </a>
@@ -26,7 +26,7 @@
   <div class="card recados-thread">
     {% if selected %}
     <div class="recado-head">
-      <div><b style="font-size:1.05rem">{{ selected.name or selected.phone }}</b>
+      <div><b style="font-size:1.05rem">{{ selected|nome }}</b>
         <div class="muted">{{ selected.phone|contato }} · {{ selected.assigned_user.name if selected.assigned_user else "sem vendedor" }}{% if selected.stage %} · {{ selected.stage.name }}{% endif %}</div></div>
       <a class="btn small" href="/inbox/{{ selected.id }}">Abrir conversa do lead →</a>
     </div>

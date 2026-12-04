@@ -134,7 +134,7 @@
         <div class="head-who">
           {{ m.avatar(selected_lead) }}
           <div class="info">
-            <div class="name">{{ selected_lead.name or selected_lead.phone }}{% set empresa = empresa_de(selected_lead) %}{% if empresa %} <span class="head-company">· 🏢 {{ empresa }}</span>{% endif %}</div>
+            <div class="name">{{ selected_lead|nome }}{% set empresa = empresa_de(selected_lead) %}{% if empresa %} <span class="head-company">· 🏢 {{ empresa }}</span>{% endif %}</div>
             <span class="muted">{{ selected_lead.phone|contato }} · {{ selected_lead.assigned_user.name if selected_lead.assigned_user else "sem vendedor" }}</span>
           </div>
         </div>

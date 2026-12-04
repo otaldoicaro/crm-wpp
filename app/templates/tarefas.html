@@ -14,7 +14,7 @@
   <tr class="{{ 'task-late' if not done and t.due_date < b.today_date }}">
     <td style="white-space:nowrap">{{ when_label(t) }}</td>
     <td><b>{{ t.title }}</b></td>
-    <td><a href="{{ '/inbox/' if t.lead.conversations else '/leads/' }}{{ t.lead.id }}">{{ t.lead.name or t.lead.phone }}</a></td>
+    <td><a href="{{ '/inbox/' if t.lead.conversations else '/leads/' }}{{ t.lead.id }}">{{ t.lead|nome }}</a></td>
     <td class="muted">{{ t.user.name if t.user else "—" }}</td>
     <td style="white-space:nowrap">
       {% if not user.read_only %}

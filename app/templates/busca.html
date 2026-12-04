@@ -30,7 +30,7 @@
   <a class="search-hit" href="/inbox/{{ lead.id }}#msg-{{ msg.id }}">
     {{ m.avatar(lead) }}
     <div class="search-hit-body">
-      <div class="row1"><b>{{ lead.name or lead.phone }}</b>{% if lead.is_group %} <span class="muted">👥 grupo</span>{% endif %}<span class="muted">{{ msg.created_at|hora("%d/%m/%Y %H:%M") }}</span></div>
+      <div class="row1"><b>{{ lead|nome }}</b>{% if lead.is_group %} <span class="muted">👥 grupo</span>{% endif %}<span class="muted">{{ msg.created_at|hora("%d/%m/%Y %H:%M") }}</span></div>
       <div class="search-snippet"><span class="muted">{{ "Nós:" if msg.direction == "out" else ((msg.sender_name or "Cliente") ~ ":") }}</span> {{ snippet(msg.body, q) }}</div>
       <div class="muted" style="font-size:.72rem">{{ lead.assigned_user.name if lead.assigned_user else "sem vendedor" }}{% if lead.stage %} · {{ lead.stage.name }}{% endif %}</div>
     </div>

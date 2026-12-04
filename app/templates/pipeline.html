@@ -144,9 +144,9 @@
       {% for lead in leads_by_stage[stage.id] %}
       <div class="lead-card" draggable="true" data-lead-id="{{ lead.id }}">
         {% if lead.conversations %}<a class="card-status" href="/leads/{{ lead.id }}" title="Ver status do lead" aria-label="Ver status do lead">📋</a>{% endif %}
-        {% set empresa = empresa_de(lead) %}<span class="name"><a href="{{ '/inbox/' if lead.conversations else '/leads/' }}{{ lead.id }}">{% if empresa %}<span class="card-company">🏢 {{ empresa }}</span><span class="card-person">{{ lead.name or lead.phone or lead.email or "(sem nome)" }}</span>{% else %}{{ lead.name or lead.phone or lead.email or "(sem nome)" }}{% endif %}</a></span>{% if lead.deal_number and lead.deal_number > 1 %}<span class="deal-badge" title="Cliente recorrente: {{ lead.deal_number }}º negócio">🔁 {{ lead.deal_number }}º</span>{% endif %}
+        {% set empresa = empresa_de(lead) %}<span class="name"><a href="{{ '/inbox/' if lead.conversations else '/leads/' }}{{ lead.id }}">{% if empresa %}<span class="card-company">🏢 {{ empresa }}</span><span class="card-person">{{ lead|nome or lead.email or "(sem nome)" }}</span>{% else %}{{ lead|nome or lead.email or "(sem nome)" }}{% endif %}</a></span>{% if lead.deal_number and lead.deal_number > 1 %}<span class="deal-badge" title="Cliente recorrente: {{ lead.deal_number }}º negócio">🔁 {{ lead.deal_number }}º</span>{% endif %}
         <span class="phone">{{ (lead.phone or lead.email)|contato }}</span>
-        {% for c in (company_contacts or {}).get(lead.id, []) %}<a class="card-contact" href="{{ '/inbox/' if c.conversations else '/leads/' }}{{ c.id }}" title="Outro contato da mesma empresa">👤 {{ c.name or c.phone or "(sem nome)" }}{% if c.phone and c.name %} · {{ c.phone|contato }}{% endif %}</a>{% endfor %}
+        {% for c in (company_contacts or {}).get(lead.id, []) %}<a class="card-contact" href="{{ '/inbox/' if c.conversations else '/leads/' }}{{ c.id }}" title="Outro contato da mesma empresa">👤 {{ c|nome or "(sem nome)" }}{% if c.phone and c.name %} · {{ c.phone|contato }}{% endif %}</a>{% endfor %}
         <div class="meta-row">
           {{ m.platform_badge(lead_platforms[lead.id], platform_labels[lead_platforms[lead.id]], lead.source) }}
           {{ m.campaign_badges(tenant, lead) }}
