@@ -9,6 +9,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -260,7 +261,7 @@ class Lead(Base):
     # tempos de atendimento (preenchidos a cada mensagem; leads antigos calculados no start):
     # 1º atendimento = first_response_at - created_at; "sem interação" = agora - last_outbound_at
     first_response_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime, nullable=True)
-    last_inbound_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime, nullable=True)
+    last_inbound_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime, nullable=True, index=True)
     last_outbound_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime, nullable=True, index=True)
     # última mensagem nossa escrita por uma PESSOA (CRM ou celular). A automática (fora do horário, follow-up
     # automático, lembrete da visita, 1ª mensagem do formulário) não conta: a conversa continua não lida
@@ -452,7 +453,8 @@ class Conversation(Base):
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
     tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
     lead_id: Mapped[str] = mapped_column(ForeignKey("leads.id"), index=True)
-    whatsapp_number_id: Mapped[str] = mapped_column(ForeignKey("whatsapp_numbers.id"))
+    # índice: o Inbox (números de cada vendedor) e o vigia dos WhatsApps filtram por número a toda hora
+    whatsapp_number_id: Mapped[str] = mapped_column(ForeignKey("whatsapp_numbers.id"), index=True)
     assigned_user_id: Mapped[Optional[str]] = mapped_column(ForeignKey("users.id"), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="open")  # open | closed
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=_now)
@@ -479,6 +481,9 @@ class LidMap(Base):
 
 class Message(Base):
     __tablename__ = "messages"
+    # índice composto: "mensagens do cliente nesta conversa depois de X" (não lidas, tempo de resposta,
+    # sinal do Inbox a cada 3 s) acha direto, sem abrir todas as mensagens da conversa
+    __table_args__ = (Index("ix_messages_conv_dir_created", "conversation_id", "direction", "created_at"),)
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
     conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), index=True)
@@ -518,7 +523,8 @@ class Message(Base):
     delivery_checks: Mapped[int] = mapped_column(Integer, default=0)
     # 🔄 "não enviada" por conexão: quantas vezes o CRM já tentou mandar de novo sozinho (messaging.retry_failed)
     auto_retries: Mapped[int] = mapped_column(Integer, default=0)
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=_now)
+    # índice: sem ele, toda busca "mensagens de um período" lia a tabela inteira (centenas de milhares de linhas)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=_now, index=True)
 
     conversation: Mapped["Conversation"] = relationship(back_populates="messages")
     sender: Mapped[Optional["User"]] = relationship(foreign_keys=[sender_user_id])
