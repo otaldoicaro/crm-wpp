@@ -53,4 +53,4 @@ Estado atual: `docker exec -i crm-app python -m scripts.recurso lista novaviseu`
 ## Histórico de mudanças só deste cliente
 - 10/2026: tema `novaviseu`, rodízio `/go`, webhook da LP, prazos rápidos.
 - 11/2026: migração de todos os números pra UAZAPI.
-- 04/12/2026: time reclamou de lentidão. Causa: banco sem índices (lia a tabela inteira de mensagens; `crm-db` a 137% de CPU, `crm-app` a 5%). Publicados 4 índices (vale pra todos). Se continuar lento: deixar mais leve a atualização do Inbox a cada 3 s e a conta das não lidas (desde 30/11 olha o histórico inteiro).
+- 04/12/2026: time reclamou de lentidão. Causa: banco sem índices (lia a tabela inteira de mensagens; `crm-db` a 137% de CPU, `crm-app` a 5%). Publicados 4 índices (vale pra todos). Os índices resolveram as mensagens, mas o banco seguiu a 190%: o peso eram os números das abas do Inbox, recontados a cada 3 s por pessoa. Publicado: a atualização automática reaproveita a conta por até 20 s (80% menos contas). Se ainda pesar: a conta das não lidas (desde 30/11 olha o histórico inteiro).
