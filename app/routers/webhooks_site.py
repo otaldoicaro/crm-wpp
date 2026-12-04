@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session
 
 from app.db import SessionLocal, get_db
 from app.models import Tenant
+from app.services import attribution
 from app.services.lead_match import upsert_form_lead
 
 router = APIRouter()
@@ -152,7 +153,9 @@ def _from_chatbot(payload: dict, page: str) -> dict:
     profile = {field: pick(keys) for field, keys in PROFILE_KEYS.items()}  # 📋 ficha (ramo agência)
     used |= {k for keys in PROFILE_KEYS.values() for k in keys} | {"url", "page_url", "pagina"}
     answers = {k: v for k, v in flat.items() if k not in used and not _technical(k, v) and len(v) <= 500 and v not in (phone, email)}
-    return {"nome": pick(NAME_KEYS), "whatsapp": phone, "email": email,
+    # o Leadster costuma mandar as UTMs e o gclid só dentro do endereço da página: tira de lá
+    from_url = attribution.from_urls(" ".join(v for v in flat.values() if v.startswith("http")))
+    return {**from_url, "nome": pick(NAME_KEYS), "whatsapp": phone, "email": email,
             "pagina": page + (f" · {flat.get('url') or flat.get('page_url') or flat.get('pagina')}" if (flat.get("url") or flat.get("page_url") or flat.get("pagina")) else ""),
             "respostas": dict(list(answers.items())[:25]), **{k: v for k, v in profile.items() if v},
             **{k: flat[k] for k in UTM_KEYS if flat.get(k)}}

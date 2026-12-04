@@ -49,3 +49,5 @@ Estado atual: `docker exec -i crm-app python -m scripts.recurso lista junta`.
 - 06/11/2026: 📋 ficha do lead e formulário da LP preenchendo a ficha.
 - 18/11/2026: 🏢 Empresas no Pipeline.
 - 25/11/2026: 🎯 aba MQL no Dashboard.
+- 04/12/2026: 💬 Leadster: o CRM lê as UTMs e o gclid de dentro do endereço da página (antes o lead ficava "Direto" e
+  não aparecia, nem como MQL, no 📣 Tráfego). Leads antigos: `scripts.origem_leadster junta --aplicar`.

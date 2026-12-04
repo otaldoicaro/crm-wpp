@@ -74,6 +74,24 @@ def _phone_variants(phone: str) -> set:
     return variants
 
 
+URL_PARAMS = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid")
+
+
+def from_urls(text: str) -> dict:
+    """UTMs e gclid/fbclid que vieram só dentro do endereço da página (ex: o Leadster manda a URL do
+    site com ?utm_campaign=...&gclid=..., sem os campos separados). {} se não tiver nenhum."""
+    from urllib.parse import parse_qs, urlsplit
+
+    found = {}
+    for url in re.findall(r"https?://\S+", text or ""):
+        query = parse_qs(urlsplit(url).query)
+        for key in URL_PARAMS:
+            value = (query.get(key) or [""])[-1].strip()
+            if value and key not in found:
+                found[key] = value[:250]
+    return found
+
+
 def is_empty(att: UtmAttribution | None) -> bool:
     """Origem sem nada que diga de onde veio (ex: clique no link do site sem UTM): pode ser trocada."""
     return att is None or not any((att.utm_source, att.utm_campaign, att.gclid, att.fbclid, att.fbc, att.ctwa_clid, att.ad_id))
