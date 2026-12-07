@@ -11,5 +11,7 @@ https:// {
 	tls {
 		on_demand
 	}
+	# compacta o que vai pro navegador (páginas, lista do Inbox a cada 3 s, CSS): 4-5x menor, carrega mais rápido
+	encode zstd gzip
 	reverse_proxy app:8000
 }

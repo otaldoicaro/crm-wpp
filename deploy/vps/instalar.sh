@@ -158,6 +158,10 @@ else
 fi
 $DC build --pull --build-arg SECURITY_UPDATES="$(date +%G-%V)" app
 $DC up -d app caddy
+# Caddyfile mudou (ex: compressão): o Caddy só lê o arquivo novo se o container for recriado
+if ! docker exec crm-caddy cat /etc/caddy/Caddyfile 2>/dev/null | cmp -s - $COMPOSE_DIR/Caddyfile; then
+  $DC up -d --force-recreate caddy
+fi
 # limpa versões antigas do CRM e cache de build (cada atualização deixava ~1 GB pra trás no disco)
 docker image prune -f >/dev/null 2>&1 || true
 docker builder prune -f --filter "until=168h" >/dev/null 2>&1 || true
