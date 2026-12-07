@@ -182,9 +182,7 @@ templates.env.globals["empresa_de"] = _lead_profile.company  # 🏢 empresa da f
 def _contato_txt(tenant, phone: str) -> str:
     if (phone or "").startswith("ig:"):
         return "📸 Instagram"
-    if features.has(tenant, "telefone_whatsapp"):  # 📞 +55 21 96857-6116, igual o WhatsApp mostra
-        return _fone(phone)
-    return phone or ""
+    return _fone(phone)  # 📞 +55 21 96857-6116, igual o WhatsApp mostra (todos os CRMs)
 
 
 @pass_context
@@ -197,7 +195,7 @@ def _nome(ctx, lead) -> str:
     """Nome do lead na tela; sem nome (ou o "nome" é só o número), mostra o telefone."""
     name = (getattr(lead, "name", "") or "").strip()
     phone = getattr(lead, "phone", "") or ""
-    if not name or (features.has(ctx.get("tenant"), "telefone_whatsapp") and re.fullmatch(r"[\d\s+().-]+", name)):
+    if not name or re.fullmatch(r"[\d\s+().-]+", name):
         return _contato_txt(ctx.get("tenant"), phone or name) if (phone or name) else ""
     return name
 

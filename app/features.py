@@ -16,8 +16,6 @@ FEATURES = {
                                "de um ADMIN: as mensagens deixam de ser guardadas e a conversa some do Inbox, da busca e da "
                                "Auditoria pra todos. Evita ver conversa pessoal do gestor. No WhatsApp dos vendedores, Time/Outro "
                                "continua aparecendo. Desmarcar a etiqueta (ou desligar aqui) volta a mostrar o que já estava guardado",
-    "telefone_whatsapp": "📞 Telefone no jeito do WhatsApp: contato sem nome aparece como +55 21 96857-6116 (DDD separado) "
-                         "em vez de 5521968576116, no Inbox, Pipeline e nas outras telas",
     "sem_popup_outro_vendedor": "👥 Sem o aviso grande “Esse cliente também fala com…” ao abrir a conversa (fica só a faixa fina no topo)",
     "passar_troca_numero": "↪ Passar o lead pra outro vendedor já troca o WhatsApp de envio pro dele (sem a opção separada de "
                            "trocar o número)",
@@ -68,7 +66,7 @@ FEATURES = {
 GROUPS = [
     ("🧭 Funil e etapas", ["funil_manual", "visita_negociando", "agendamentos", "tarefa_pos_visita", "lead_frio", "sem_prazos", "tentativas_contato"]),
     ("📱 WhatsApp", ["uazapi"]),
-    ("💬 Conversas e Inbox", ["interessados_negociando", "sem_popup_outro_vendedor", "transcrever_audios", "sem_espelhar_time_outro", "telefone_whatsapp"]),
+    ("💬 Conversas e Inbox", ["interessados_negociando", "sem_popup_outro_vendedor", "transcrever_audios", "sem_espelhar_time_outro"]),
     ("👥 Vendedores", ["vendedor_ve_todos", "sem_passar_lead", "passar_troca_numero", "passar_so_na_ficha"]),
     ("🤖 Mensagens automáticas pro cliente", ["followup_automatico", "followup_so_24h", "mensagem_fora_horario"]),
     ("💰 Venda e pagamento", ["pagamento_parcelado"]),
