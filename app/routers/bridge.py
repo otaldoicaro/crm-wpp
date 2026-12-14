@@ -27,7 +27,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import ClickBridge, WhatsAppNumber
+from app import features
+from app.models import ClickBridge, Tenant, WhatsAppNumber
 from app.services.attribution import build_whatsapp_bridge_link, generate_tracking_code, normalize_br_phone
 from app.services.distribution import pick_number_for_click
 
@@ -107,6 +108,10 @@ def _redirect_with_tracking(
     # iPhone: o Google manda gbraid/wbraid no lugar do gclid; fbc = cookie _fbc do site ("fb.1.<hora>.<fbclid>")
     fbclid = params.get("fbclid", "") or (params.get("fbc", "").split(".", 3)[3] if params.get("fbc", "").count(".") >= 3 else "")
     google = params.get("gclid") or params.get("gbraid") or params.get("wbraid")
+    if not source and not google and params.get("msclkid"):  # 📊 clique do Bing sem UTM (recurso bing_ads)
+        tenant = db.get(Tenant, tenant_id)
+        if tenant is not None and features.has(tenant, "bing_ads"):
+            source = "bing"
     if not source:
         source = "google" if google else "facebook" if fbclid else default_source
     bridge = ClickBridge(

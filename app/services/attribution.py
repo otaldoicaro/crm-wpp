@@ -92,6 +92,20 @@ def from_urls(text: str) -> dict:
     return found
 
 
+def bing_click(*texts) -> bool:
+    """📊 Clique de anúncio do Bing (o Microsoft põe ?msclkid=... no endereço) em algum desses textos/valores."""
+    return any(re.search(r"(^|[?&\s])msclkid=\w", str(t or "")) or str(t or "").startswith("msclkid=") for t in texts)
+
+
+def mark_bing(tenant, data: dict, *texts) -> None:
+    """Recurso "bing_ads": lead que veio de clique no Bing e chegou sem utm_source/gclid vira Bing (cpc)."""
+    from app import features
+
+    if (tenant is not None and features.has(tenant, "bing_ads") and not data.get("utm_source") and not data.get("gclid")
+            and bing_click(*texts)):
+        data["utm_source"], data["utm_medium"] = "bing", data.get("utm_medium") or "cpc"
+
+
 def is_empty(att: UtmAttribution | None) -> bool:
     """Origem sem nada que diga de onde veio (ex: clique no link do site sem UTM): pode ser trocada."""
     return att is None or not any((att.utm_source, att.utm_campaign, att.gclid, att.fbclid, att.fbc, att.ctwa_clid, att.ad_id))

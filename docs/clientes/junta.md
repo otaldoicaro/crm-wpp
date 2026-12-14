@@ -67,6 +67,8 @@ Estado atual: `docker exec -i crm-app python -m scripts.recurso lista junta`.
   investimento de todas as plataformas, funil só dos MQLs (MQL → proposta → venda) e "Que leads entraram" por faixa de faturamento.
 - 14/12/2026: funil do Dashboard com Qualificado = MQL (decisão do Icaro) e legenda em cada funil; coluna MQL da tabela de faixas
   na mesma regra; clicar na faixa abre o Inbox só com esses leads; "O que mais vendeu" (peças/carros) sai do ramo agência.
+- 14/12/2026: 📊 Bing: o CRM reconhece o clique do Bing (msclkid) no link do WhatsApp do site, no formulário e no Leadster
+  (com `bing_ads`); `scripts.origem_bing junta [--aplicar]` acerta a origem dos leads antigos com sinal de Bing.
 
 ## Pendências
-- Bing: ligar `bing_ads`, colar o script na conta do Microsoft Advertising, deixar a marcação automática de UTM ligada.
+- Bing: rodar `scripts.origem_bing junta` e mandar o print; deixar ligada a marcação automática de UTM no Microsoft Advertising.

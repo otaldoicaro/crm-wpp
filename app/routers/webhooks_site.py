@@ -105,6 +105,11 @@ async def receive_lp_lead(tenant_id: str, request: Request):
     }
     if not data["phone"] and not data["email"]:
         return JSONResponse({"ok": False, "error": "sem telefone nem e-mail"}, status_code=400, headers=CORS)
+    # 📊 clique do Bing (msclkid) sem UTM: guardado pra _save_lp_lead marcar como Bing (recurso bing_ads)
+    data["_bing_texts"] = [str(payload.get("msclkid") or origem.get("msclkid") or ""), str(payload.get("pagina") or ""),
+                           *[str(v) for v in payload.values() if isinstance(v, str) and "msclkid" in v]]
+    if payload.get("msclkid") or origem.get("msclkid"):
+        data["_bing_texts"].append("msclkid=" + str(payload.get("msclkid") or origem.get("msclkid")))
     result = await run_in_threadpool(_save_lp_lead, tenant_id, data)  # banco fora do laço principal
     return JSONResponse(result, status_code=200 if result["ok"] else 404, headers=CORS)
 
@@ -183,8 +188,10 @@ def _technical(key: str, value: str) -> bool:
 def _save_lp_lead(tenant_id: str, data: dict) -> dict:
     db = SessionLocal()
     try:
-        if not db.get(Tenant, tenant_id):
+        tenant = db.get(Tenant, tenant_id)
+        if not tenant:
             return {"ok": False, "error": "tenant inválido"}
+        attribution.mark_bing(tenant, data, *data.pop("_bing_texts", []))
         lead, created = upsert_form_lead(db, tenant_id, data, source="site_form")
         return {"ok": True, "lead_id": lead.id, "created": created}
     finally:

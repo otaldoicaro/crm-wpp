@@ -35,7 +35,7 @@
   // links do WhatsApp e também o link de rodízio do CRM colado direto no site (/go/...)
   var LINK_SELECTOR = 'a[href*="wa.me/"], a[href*="api.whatsapp.com/send"], a[href*="whatsapp://send"], a[href*="/go/"]';
 
-  var TRACKED_PARAMS = ["gclid", "gbraid", "wbraid", "fbclid", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+  var TRACKED_PARAMS = ["gclid", "gbraid", "wbraid", "fbclid", "msclkid", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
   var STORAGE_KEY = "wa_bridge_attribution";
   var KEEP_MS = 7 * 24 * 60 * 60 * 1000;  // a origem vale 7 dias (a pessoa volta outro dia e clica)
 
@@ -77,7 +77,7 @@
   // sem nada na URL: usa a guardada (outra página do site ou outro dia, até 7 dias)
   var current = readCurrentParams();
   var origin = Object.keys(current).length ? current : loadStored();
-  if (!origin.utm_source && !origin.gclid && !origin.gbraid && !origin.wbraid && !origin.fbclid && document.referrer) {
+  if (!origin.utm_source && !origin.gclid && !origin.gbraid && !origin.wbraid && !origin.fbclid && !origin.msclkid && document.referrer) {
     var ref = "";
     try { ref = new URL(document.referrer).hostname; } catch (e) { /* referrer inválido */ }
     var engine = /(^|\.)google\./.test(ref) ? "google" : /(^|\.)bing\.com$/.test(ref) ? "bing" : "";
