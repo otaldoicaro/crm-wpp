@@ -41,6 +41,9 @@ FEATURES = {
                "mostra as de hoje, atrasadas e futuras, e no dia aparece o aviso no menu",
     "dash_mql": "🎯 Faixas de MQL no Dashboard: aba com quantos leads responderam cada faixa de faturamento, quais "
                 "campanhas trouxeram cada faixa e a lista dos leads pra filtrar (faturamento, investimento, plataforma, campanha)",
+    "instagram_separado": "📸 Instagram separado: o Direct do Instagram fica numa aba própria do menu (📸 Instagram), fora do "
+                          "Inbox do WhatsApp, do Pipeline e do Dashboard, até alguém clicar em ➡️ Virar lead. Conversa vazia "
+                          "(reação a story, por exemplo) não aparece",
     "empresas": "🏢 Empresas no Pipeline: no status do lead dá pra juntar o contato ao card de outra pessoa da mesma empresa "
                 "(ex: quem chamou passou o número do sócio). O card mostra os contatos juntos e conta como um lead só",
     "dash_agencia": "📊 Dashboard de agência: Leads = todos que entraram · Qualificados = faturamento a partir de R$ 100 mil (Meta: R$ 50 mil) ou "
@@ -66,7 +69,7 @@ FEATURES = {
 GROUPS = [
     ("🧭 Funil e etapas", ["funil_manual", "visita_negociando", "agendamentos", "tarefa_pos_visita", "lead_frio", "sem_prazos", "tentativas_contato"]),
     ("📱 WhatsApp", ["uazapi"]),
-    ("💬 Conversas e Inbox", ["interessados_negociando", "sem_popup_outro_vendedor", "transcrever_audios", "sem_espelhar_time_outro"]),
+    ("💬 Conversas e Inbox", ["interessados_negociando", "sem_popup_outro_vendedor", "transcrever_audios", "sem_espelhar_time_outro", "instagram_separado"]),
     ("👥 Vendedores", ["vendedor_ve_todos", "sem_passar_lead", "passar_troca_numero", "passar_so_na_ficha"]),
     ("🤖 Mensagens automáticas pro cliente", ["followup_automatico", "followup_so_24h", "mensagem_fora_horario"]),
     ("💰 Venda e pagamento", ["pagamento_parcelado"]),

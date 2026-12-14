@@ -18,11 +18,13 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
+from app import features
 from app.db import SessionLocal, get_db
 from app.deps import current_tenant, current_user_required
 from app.models import Tenant, User, WhatsAppNumber
 from app.services import instagram
 from app.services.inbound import ingest_inbound, record_outbound_from_phone
+from app.services.inbox_state import INSTA_TAG
 from app.services.lead_match import find_lead_by_phone
 from app.services.media_store import backup_message_media
 
@@ -133,7 +135,8 @@ def _handle(db: Session, number: WhatsAppNumber, account_id: str, event: dict):
             return None
         contact = instagram.contact_key(sender)
         name = ""
-        if find_lead_by_phone(db, number.tenant_id, contact) is None:
+        is_new = find_lead_by_phone(db, number.tenant_id, contact) is None
+        if is_new:
             name = instagram.display_name(instagram.profile(number, sender)) or "Contato do Instagram"
         message = ingest_inbound(db, number, from_phone=contact, wa_message_id=mid, body=body,
                                  media_id=mid if media_type else "", media_type=media_type, profile_name=name)
@@ -141,6 +144,9 @@ def _handle(db: Session, number: WhatsAppNumber, account_id: str, event: dict):
             lead = message.conversation.lead
             if lead.source == "whatsapp" and instagram.is_ig_contact(lead.phone):
                 lead.source = "instagram"
+            # 📸 Instagram separado: contato novo fica na aba 📸 Instagram até alguém clicar em ➡️ Virar lead
+            if is_new and lead.tag == "" and features.has(number.tenant, "instagram_separado"):
+                lead.tag = INSTA_TAG
     if message is not None and url:
         message.media_url = url
     if message is not None:

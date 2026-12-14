@@ -17,7 +17,9 @@ from app.services import response_times
 
 TAGS = [("", "Lead"), ("cliente", "Cliente"), ("outro", "Outro"), ("time", "Time")]
 # não é venda: sai do Pipeline, do Dashboard e do rodízio ("time" = alguém da própria equipe/empresa)
-NOT_SALES_TAGS = ("outro", "time")
+# 📸 recurso "instagram_separado": contato do Direct que ainda não virou lead (fica só na aba 📸 Instagram)
+INSTA_TAG = "insta"
+NOT_SALES_TAGS = ("outro", "time", INSTA_TAG)
 TAG_LABEL = dict(TAGS)
 NO_MIRROR_FEATURE = "sem_espelhar_time_outro"
 

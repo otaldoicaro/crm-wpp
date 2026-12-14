@@ -126,7 +126,7 @@
   {% if selected_lead %}
   <div class="inbox-thread" id="threadPane" data-drop-label="Solte aqui pra enviar pro cliente">
     <div class="inbox-thread-head">
-      <a href="/inbox" class="back-btn" aria-label="Voltar">←</a>
+      <a href="{{ '/inbox?tipo=insta' if tipo == 'insta' else '/inbox' }}" class="back-btn" aria-label="Voltar">←</a>
       {% set closed = selected_lead.stage and (selected_lead.stage.is_won or selected_lead.stage.is_lost) %}
       {% set agenda_on = has_feature(tenant, "agendamentos") %}
       {# esquerda: quem é + etapa/valor + avisos que pedem ação #}
@@ -207,6 +207,7 @@
           </form>
           {% endif %}
           {% if agenda_on and not selected_lead.is_group %}<button type="button" class="btn ghost small" data-open="agendaDialog-{{ selected_lead.id }}" title="Marcar (ou remarcar) a visita do cliente na loja">📅 Agendar</button>{% endif %}
+          {% if selected_lead.tag == "insta" and not user.read_only %}<form method="post" action="/leads/{{ selected_lead.id }}/virar-lead" style="display:inline"><button class="btn small" type="submit" title="Entra no Inbox do WhatsApp, no Pipeline e no Dashboard como um lead normal">➡️ Virar lead</button></form>{% endif %}
           {% if not selected_lead.is_group %}<a class="btn ghost small" href="/leads/{{ selected_lead.id }}?voltar=inbox" title="Ficha completa: dados, origem, histórico de negócios, pagamento">📋 Ver status do lead</a>
           <a class="btn ghost small recado-btn {{ 'has' if lead_recado_open }}" href="/recados?lead={{ selected_lead.id }}" title="Recados entre admin e vendedor sobre este lead (não vão pro WhatsApp)">💬 Recado{% if lead_recado_open %}<span class="nav-badge">!</span>{% endif %}</a>{% endif %}
           <details class="more-menu">

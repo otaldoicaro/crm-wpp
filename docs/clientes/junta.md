@@ -17,6 +17,8 @@
   já preenche a 📋 ficha do lead sem apagar o que o vendedor escreveu.
 - **Leadster** (chat do site): empresa, site e cargo vão pra ficha.
 - **Direct do Instagram**: cai no Inbox com selo 📸 (resposta pelo CRM em até 7 dias, como agente humano).
+  Com o recurso `instagram_separado` (14/12/2026): fica na aba própria **📸 Instagram** do menu, fora do Inbox do
+  WhatsApp, do Pipeline e do Dashboard, até alguém clicar em **➡️ Virar lead**. Conversa vazia (reação a story) não aparece.
 - **WhatsApp** dos comerciais e anúncios do Meta.
 
 ## Como vendem (funil)
@@ -53,3 +55,5 @@ Estado atual: `docker exec -i crm-app python -m scripts.recurso lista junta`.
   não aparecia, nem como MQL, no 📣 Tráfego). Leads antigos: `scripts.origem_leadster junta --aplicar`.
   Mesmo dia: o Leadster também manda utm_* com "+" no lugar do espaço e sem gclid → caíam em "Orgânico"
   (`search+|+max+conv+|+BR+|+agência`). Agora o "+" vira espaço e o gclid do endereço entra; o script corrige os antigos.
+- 14/12/2026: 📸 Instagram separado (recurso `instagram_separado`): aba própria + ➡️ Virar lead. Os contatos antigos
+  do Instagram que não avançaram vão pra aba com `scripts.instagram_separado junta --aplicar`.

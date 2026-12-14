@@ -1426,6 +1426,11 @@ def _inbox_query(
         query = query.filter(Lead.tag.in_(("", "cliente")), Lead.is_group.is_(False))
     elif tipo in ("cliente", "outro", "time"):
         query = query.filter(Lead.tag == tipo)
+    if tipo == inbox_state.INSTA_TAG:  # 📸 aba Instagram: só o Direct que não virou lead, sem conversa vazia
+        query = query.filter(Lead.tag == inbox_state.INSTA_TAG, db.query(Message.id).filter(
+            Message.conversation_id == Conversation.id, Message.direction == "in").exists())
+    else:
+        query = query.filter(Lead.tag != inbox_state.INSTA_TAG)
     busca = busca.strip()
     if busca:
         digits = "".join(ch for ch in busca if ch.isdigit())
@@ -1663,7 +1668,7 @@ def _inbox_context(
             "inbox_flags": [(k, label) for k, (label, _) in INBOX_FLAGS.items()],
             "inbox_dates": INBOX_DATES,
             "status_counts": status_counts,
-            "contact_types": INBOX_CONTACT_TYPES,
+            "contact_types": INBOX_CONTACT_TYPES + ([(inbox_state.INSTA_TAG, "📸 Instagram")] if features.has(tenant, "instagram_separado") else []),
             "statuses": INBOX_STATUSES,
             "filter_stages": funnel._stages(db, tenant.id),
             "busca": busca,
@@ -1744,6 +1749,8 @@ def _render_inbox(request: Request, db: Session, tenant: Tenant, user: User, sel
     numero = ""  # filtro por número saiu do Inbox: o vendedor já é o dono do número
     vendedor = qp.get("vendedor", saved[1]) if "numero" in qp or "vendedor" in qp else saved[1]
     tipo = qp.get("tipo", saved[2])
+    if tipo == inbox_state.INSTA_TAG and ((not qp and not selected_lead_id) or not features.has(tenant, "instagram_separado")):
+        tipo = "semgrupos"  # 📸 o menu "Inbox" (/inbox sem nada) é o do WhatsApp; dentro da aba Instagram, ela continua
     lidas = qp.get("lidas", saved[3])
     etapa = qp.get("etapa", saved[5])
     aviso = qp.get("aviso", saved[6])
@@ -2309,6 +2316,26 @@ def set_lead_tag(
     if ajax:
         return JSONResponse({"ok": True})
     return RedirectResponse(url=voltar if voltar.startswith("/") else f"/inbox/{lead_id}", status_code=302)
+
+
+@router.post("/leads/{lead_id}/virar-lead")
+def instagram_to_lead(
+    lead_id: str,
+    db: Session = Depends(get_db),
+    tenant: Tenant = Depends(current_tenant),
+    user: User = Depends(current_user_required),
+):
+    """📸 Instagram separado: o contato do Direct vira lead (entra no Inbox, no Pipeline e no Dashboard)."""
+    lead = _visible_lead(db, tenant, user, lead_id)
+    if not lead or user.read_only:
+        raise HTTPException(status_code=404, detail="Lead não encontrado")
+    if lead.tag == inbox_state.INSTA_TAG:
+        lead.tag = ""
+        conv = lead.active_conversation
+        if conv is not None:
+            db.add(Message(conversation_id=conv.id, direction="note", body=f"➡️ {user.name} transformou o contato do Instagram em lead"))
+        db.commit()
+    return RedirectResponse(url=f"/inbox/{lead_id}?tipo=semgrupos", status_code=302)
 
 
 @router.post("/leads/{lead_id}/espelhar")
