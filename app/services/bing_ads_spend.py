@@ -44,7 +44,7 @@ def last_sync(db, tenant_id: str):
         CampaignSpend.tenant_id == tenant_id, CampaignSpend.source == SOURCE).one()
 
 
-SCRIPT = """// CRM da Agência Junta: manda o gasto das campanhas do Microsoft Advertising (Bing) pro CRM (versão 2).
+SCRIPT = """// CRM da Agência Junta: manda o gasto das campanhas do Microsoft Advertising (Bing) pro CRM (versão 3).
 // Rode 1x (Executar) e programe pra rodar Diariamente.
 var CRM_URL = "%(url)s";
 var DIAS = 30;
@@ -80,7 +80,6 @@ function main() {
   }
   var resposta = UrlFetchApp.fetch(CRM_URL, {
     method: "POST",
-    contentType: "application/json",
     payload: JSON.stringify({ from: de, rows: linhas })
   });
   Logger.log("CRM respondeu " + resposta.getResponseCode() + ": " + resposta.getContentText());
