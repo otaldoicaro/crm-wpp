@@ -57,3 +57,6 @@ Estado atual: `docker exec -i crm-app python -m scripts.recurso lista junta`.
   (`search+|+max+conv+|+BR+|+agência`). Agora o "+" vira espaço e o gclid do endereço entra; o script corrige os antigos.
 - 14/12/2026: 📸 Instagram separado (recurso `instagram_separado`): aba própria + ➡️ Virar lead. Os contatos antigos
   do Instagram que não avançaram vão pra aba com `scripts.instagram_separado junta --aplicar`.
+- 14/12/2026: 📸 corrigido o Direct que não era salvo (o código da mensagem do Instagram passava de 120 caracteres: o
+  contato nascia vazio, "Sem mensagens ainda"). As mensagens de 08 a 14/12 se perderam. Reação só com emoji no story
+  não entra mais; resposta escrita no story entra. O script `instagram_separado` também tira do Inbox os vazios marcados Time/Outro.

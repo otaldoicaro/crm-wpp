@@ -69,6 +69,25 @@ def sync_schema() -> None:
                 conn.execute(text(f'ALTER TABLE "{table.name}" ADD COLUMN "{column.name}" {ddl_type}{default_clause}'))
                 if (table.name, column.name) in BACKFILL:  # coluna nova que precisa nascer preenchida
                     conn.execute(text(BACKFILL[(table.name, column.name)]))
+    widen_text_columns()
+
+
+def widen_text_columns() -> None:
+    """Texto que ficou maior no models.py (ex: String(120) -> String(400)) aumenta no Postgres também.
+    Só AUMENTA (nunca diminui nem muda o tipo): no Postgres isso é instantâneo, não reescreve a tabela."""
+    if engine.dialect.name != "postgresql":
+        return  # SQLite (testes) não limita o tamanho do texto
+    inspector = inspect(engine)
+    with engine.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            if not inspector.has_table(table.name):
+                continue
+            current = {col["name"]: getattr(col["type"], "length", None) for col in inspector.get_columns(table.name)}
+            for column in table.columns:
+                wanted, now = getattr(column.type, "length", None), current.get(column.name)
+                if wanted and now and wanted > now and type(column.type).__name__ in ("String", "VARCHAR"):
+                    logger.warning("sync_schema: aumentando %s.%s de %s pra %s caracteres", table.name, column.name, now, wanted)
+                    conn.execute(text(f'ALTER TABLE "{table.name}" ALTER COLUMN "{column.name}" TYPE VARCHAR({wanted})'))
 
 
 def sync_indexes() -> None:

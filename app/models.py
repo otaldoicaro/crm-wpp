@@ -489,12 +489,12 @@ class Message(Base):
     conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), index=True)
     direction: Mapped[str] = mapped_column(String(10))  # in | out
     sender_user_id: Mapped[Optional[str]] = mapped_column(ForeignKey("users.id"), nullable=True)
-    wa_message_id: Mapped[str] = mapped_column(String(120), default="", index=True)
+    wa_message_id: Mapped[str] = mapped_column(String(400), default="", index=True)  # o "mid" do Instagram passa de 120
     body: Mapped[str] = mapped_column(Text, default="")
     media_url: Mapped[str] = mapped_column(String(500), default="")
     # id de mídia da Cloud API (áudio/imagem/documento) — a URL da Meta expira em minutos,
     # então guardamos o id e buscamos os bytes sob demanda via /media/{message_id}
-    media_id: Mapped[str] = mapped_column(String(120), default="")
+    media_id: Mapped[str] = mapped_column(String(400), default="")
     media_type: Mapped[str] = mapped_column(String(30), default="")  # audio | image | video | document | sticker
     # duração do áudio em segundos, como o WhatsApp informa (0 = não sabemos; o player lê do arquivo)
     media_seconds: Mapped[int] = mapped_column(Integer, default=0)
@@ -515,7 +515,7 @@ class Message(Base):
     ack: Mapped[int] = mapped_column(Integer, default=0)
     edited_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime, nullable=True)  # editada (CRM ou celular)
     # resposta a uma mensagem específica: id (WhatsApp) e trecho da mensagem citada
-    quote_wa_id: Mapped[str] = mapped_column(String(120), default="")
+    quote_wa_id: Mapped[str] = mapped_column(String(400), default="")
     quote_text: Mapped[str] = mapped_column(String(300), default="")
     # 🎙️ texto do áudio (services/transcribe.py, recurso "transcrever_audios" do cliente)
     transcript: Mapped[str] = mapped_column(Text, default="")

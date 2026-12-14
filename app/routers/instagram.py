@@ -111,10 +111,20 @@ def _content(msg: dict) -> tuple:
     return (" — ".join(parts) or "[mensagem do Instagram]"), media_type, url
 
 
+def story_reaction(msg: dict) -> bool:
+    """Reação rápida a um story (só emoji, sem texto escrito nem anexo): não entra no CRM.
+    Mensagem ESCRITA em resposta ao story entra normalmente."""
+    if not (msg.get("reply_to") or {}).get("story") or msg.get("attachments"):
+        return False
+    return not any(ch.isalnum() for ch in (msg.get("text") or ""))
+
+
 def _handle(db: Session, number: WhatsAppNumber, account_id: str, event: dict):
     msg = event.get("message")
     if not isinstance(msg, dict) or msg.get("is_deleted") or msg.get("is_unsupported"):
         return None  # reação, "visto", mensagem apagada...
+    if story_reaction(msg) and not msg.get("is_echo"):
+        return None  # 🔥 / ❤️ no story: reação, não conversa
     mid = str(msg.get("mid") or "")
     sender = str((event.get("sender") or {}).get("id") or "")
     recipient = str((event.get("recipient") or {}).get("id") or "")
