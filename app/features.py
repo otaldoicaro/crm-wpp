@@ -44,6 +44,8 @@ FEATURES = {
     "instagram_separado": "📸 Instagram separado: o Direct do Instagram fica numa aba própria do menu (📸 Instagram), fora do "
                           "Inbox do WhatsApp, do Pipeline e do Dashboard, até alguém clicar em ➡️ Virar lead. Conversa vazia "
                           "(reação a story, por exemplo) não aparece",
+    "bing_ads": "📊 Bing (Microsoft Advertising) no Tráfego: em ⚙ Configurações → Integrações aparece o script que manda o gasto, "
+                "as impressões e os cliques das campanhas do Bing pro 📊 Tráfego, junto com os leads de cada campanha",
     "empresas": "🏢 Empresas no Pipeline: no status do lead dá pra juntar o contato ao card de outra pessoa da mesma empresa "
                 "(ex: quem chamou passou o número do sócio). O card mostra os contatos juntos e conta como um lead só",
     "dash_agencia": "📊 Dashboard de agência: Leads = todos que entraram · Qualificados = faturamento a partir de R$ 100 mil (Meta: R$ 50 mil) ou "
@@ -73,7 +75,7 @@ GROUPS = [
     ("👥 Vendedores", ["vendedor_ve_todos", "sem_passar_lead", "passar_troca_numero", "passar_so_na_ficha"]),
     ("🤖 Mensagens automáticas pro cliente", ["followup_automatico", "followup_so_24h", "mensagem_fora_horario"]),
     ("💰 Venda e pagamento", ["pagamento_parcelado"]),
-    ("📊 Dashboard e telas", ["auditoria_no_dashboard", "dash_agencia", "dash_mql", "tarefas", "empresas"]),
+    ("📊 Dashboard e telas", ["auditoria_no_dashboard", "dash_agencia", "dash_mql", "bing_ads", "tarefas", "empresas"]),
     ("🗑️ Lixeira", ["lixeira_apaga"]),
 ]
 

@@ -39,9 +39,10 @@ def _num(value, kind=float):
         return kind(0)
 
 
-def save(db, tenant_id: str, payload: dict) -> int:
+def save(db, tenant_id: str, payload: dict, platform: str = "google", source: str = SOURCE) -> int:
     """Grava as linhas do script ({"rows": [{date, campaign, spend, impressions, clicks}]}). Troca
-    os dias que vieram (do mais antigo em diante) pelas linhas novas. Devolve quantas gravou."""
+    os dias que vieram (do mais antigo em diante) pelas linhas novas. Devolve quantas gravou.
+    platform/source: o mesmo formato serve pro script do Microsoft Advertising (Bing), services/bing_ads_spend.py."""
     from app.models import CampaignSpend
 
     rows = []
@@ -66,14 +67,15 @@ def save(db, tenant_id: str, payload: dict) -> int:
         start = min([start] + [r[0] for r in rows]) if start else min(r[0] for r in rows)
     if start is None:
         return 0
-    _save_clicks(db, tenant_id, payload.get("clicks") or [])
-    db.query(CampaignSpend).filter(CampaignSpend.tenant_id == tenant_id, CampaignSpend.platform == "google",
-                                   CampaignSpend.source == SOURCE, CampaignSpend.date >= start).delete(synchronize_session=False)
+    if platform == "google":
+        _save_clicks(db, tenant_id, payload.get("clicks") or [])
+    db.query(CampaignSpend).filter(CampaignSpend.tenant_id == tenant_id, CampaignSpend.platform == platform,
+                                   CampaignSpend.source == source, CampaignSpend.date >= start).delete(synchronize_session=False)
     for day, name, adset, spend, impressions, clicks in rows:
-        db.add(CampaignSpend(tenant_id=tenant_id, platform="google", campaign=name, adset=adset, date=day, spend=spend,
-                             impressions=impressions, clicks=clicks, source=SOURCE))
+        db.add(CampaignSpend(tenant_id=tenant_id, platform=platform, campaign=name, adset=adset, date=day, spend=spend,
+                             impressions=impressions, clicks=clicks, source=source))
     db.commit()
-    logger.info("google ads: %s linhas de gasto gravadas pro cliente %s (desde %s, conta %s)",
+    logger.info(platform + " ads: %s linhas de gasto gravadas pro cliente %s (desde %s, conta %s)",
                 len(rows), tenant_id, start, payload.get("account", ""))
     return len(rows)
 

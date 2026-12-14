@@ -197,6 +197,23 @@ def _google_ads_info(tenant) -> dict:
 
 
 templates.env.globals["google_ads_info"] = _google_ads_info
+
+
+def _bing_ads_info(tenant) -> dict:
+    """📊 Card do Bing (Microsoft Advertising) em ⚙ Configurações → Integrações (recurso "bing_ads")."""
+    from app.db import SessionLocal
+    from app.services import bing_ads_spend
+
+    with SessionLocal() as db:
+        last_day, rows = bing_ads_spend.last_sync(db, tenant.id)
+    if last_day is not None and not isinstance(last_day, str):
+        last_day = last_day.strftime("%d/%m/%Y")
+    elif last_day:
+        last_day = "/".join(reversed(str(last_day)[:10].split("-")))
+    return {"script": bing_ads_spend.script_for(tenant), "last_day": last_day or "—", "rows": rows}
+
+
+templates.env.globals["bing_ads_info"] = _bing_ads_info
 from app.services import lead_profile as _lead_profile  # noqa: E402
 
 templates.env.globals["empresa_de"] = _lead_profile.company  # 🏢 empresa da ficha do lead (card, conversa)

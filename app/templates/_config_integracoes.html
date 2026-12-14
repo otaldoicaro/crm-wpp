@@ -50,6 +50,23 @@ document.addEventListener("submit", function (e) {
     <textarea id="gadsScript" rows="8" readonly style="width:100%; font-family:monospace; font-size:.75rem">{{ gads.script }}</textarea>
     <button class="btn small" type="button" onclick="var t=document.getElementById('gadsScript'); t.select(); navigator.clipboard.writeText(t.value).then(()=>{this.textContent='✓ Copiado'})">Copiar script</button>
   </details>
+  {% if has_feature(tenant, "bing_ads") %}
+  {% set bads = bing_ads_info(tenant) %}
+  <details class="traffic-accounts capi-box" id="bing-ads">
+    <summary><b>📊 Bing / Microsoft Advertising (investimento)</b> <span class="muted">— {% if bads.rows %}✅ recebendo · último dia com gasto: {{ bads.last_day }}{% else %}desligado: ainda não recebeu nada{% endif %}</span></summary>
+    <p class="muted">O gasto, as impressões e os cliques de cada campanha do Bing entram no 📊 Tráfego, junto com os leads da campanha (pelo nome da campanha no link, com <code>utm_source=bing</code>). Sem custo: um script que roda dentro da conta do Microsoft Advertising 1x por dia.</p>
+    <ol class="muted">
+      <li>Em <b>ads.microsoft.com</b>, na conta deste cliente: menu <b>Ferramentas</b> → <b>Scripts</b> → <b>Criar script</b>.</li>
+      <li>Apague o que vier escrito, clique em <b>Copiar script</b> aqui embaixo e cole lá. Dê o nome <b>CRM</b>.</li>
+      <li>Clique em <b>Executar</b>: no fim, nos registros (Logs), aparece “CRM respondeu 200”.</li>
+      <li>Salve e programe a <b>Frequência</b> como <b>Diariamente</b>.</li>
+      <li>Nos anúncios do Bing, deixe ligado <b>Marcação automática de UTM</b> (Configurações da conta → Rastreamento → UTM): o link leva o nome da campanha.</li>
+    </ol>
+    <p class="muted">⚠️ O script tem a chave deste cliente no endereço: não mande ele pra fora da agência.</p>
+    <textarea id="badsScript" rows="8" readonly style="width:100%; font-family:monospace; font-size:.75rem">{{ bads.script }}</textarea>
+    <button class="btn small" type="button" onclick="var t=document.getElementById('badsScript'); t.select(); navigator.clipboard.writeText(t.value).then(()=>{this.textContent='✓ Copiado'})">Copiar script</button>
+  </details>
+  {% endif %}
   <details class="traffic-accounts">
     <summary class="muted">⚙ Contas de anúncio do Meta deste cliente: {{ meta_accounts or "detectando pelos anúncios dos leads…" }}</summary>
     <form method="post" action="/dashboard/meta-contas">
