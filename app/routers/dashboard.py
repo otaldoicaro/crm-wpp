@@ -1789,6 +1789,7 @@ def _render_inbox(request: Request, db: Session, tenant: Tenant, user: User, sel
     inbox_state.ensure_baseline(db, user)
     if selected_lead_id:
         inbox_state.mark_read(db, user.id, selected_lead_id)
+        _NAV_UNREAD_CACHE.pop((tenant.id, user.id), None)  # 🔴 o número do menu já desconta a conversa aberta
     ctx = _inbox_context(
         db, tenant, user, selected_lead_id, qp.get("busca", ""), numero, vendedor, tipo, lidas, _list_limit(qp.get("qtd")), ordem, etapa, aviso, fav, quando, marca
     )
@@ -2839,6 +2840,39 @@ def internal_note(
     for uid in notify:
         inbox_state.mark_unread(db, uid, lead.id)
     return JSONResponse({"ok": True})
+
+
+_NAV_UNREAD_CACHE: dict = {}
+NAV_UNREAD_TTL = 10  # segundos: cada página e o aviso a cada 20 s não recontam o Inbox inteiro toda hora
+
+
+def nav_unread(db: Session, tenant: Tenant, user: User) -> dict:
+    """🔴 Número no menu: conversas com mensagem não lida que ESTA pessoa vê no Inbox (sem grupos), e as do
+    📸 Instagram (recurso "instagram_separado"). Mesma regra da aba "Não lidas" do Inbox."""
+    key = (tenant.id, user.id)
+    hit = _NAV_UNREAD_CACHE.get(key)
+    if hit and time.monotonic() - hit[0] < NAV_UNREAD_TTL:
+        return hit[1]
+    out = {}
+    for name, tipo in (("inbox", "semgrupos"), ("insta", inbox_state.INSTA_TAG)):
+        if name == "insta" and not features.has(tenant, "instagram_separado"):
+            continue
+        q, _ = _inbox_query(db, tenant, user, "", "", "", tipo, "naolidas")
+        out[name] = q.with_entities(func.count(func.distinct(Conversation.lead_id))).scalar() or 0
+    if len(_NAV_UNREAD_CACHE) > 2000:
+        _NAV_UNREAD_CACHE.clear()
+    _NAV_UNREAD_CACHE[key] = (time.monotonic(), out)
+    return out
+
+
+@router.get("/nav-contadores")
+def nav_counters(
+    db: Session = Depends(get_db),
+    tenant: Tenant = Depends(current_tenant),
+    user: User = Depends(current_user_required),
+):
+    """🔴 Números do menu (Inbox / 📸 Instagram), pro navegador atualizar sem recarregar a página."""
+    return JSONResponse(nav_unread(db, tenant, user))
 
 
 @router.get("/notificacoes")

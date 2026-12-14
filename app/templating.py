@@ -83,6 +83,28 @@ def _agenda_count(tenant, user) -> int:
         db.close()
 
 
+def _nav_unread(tenant, user) -> dict:
+    """🔴 Conversas não lidas no menu (Inbox e 📸 Instagram)."""
+    from app.db import SessionLocal
+    from app.routers.dashboard import nav_unread
+
+    db = SessionLocal()
+    try:
+        return nav_unread(db, tenant, user)
+    except Exception:
+        return {}
+    finally:
+        db.close()
+
+
+def _badge(n) -> str:
+    """10 ou mais vira "9+"."""
+    return "9+" if (n or 0) >= 10 else str(n or 0)
+
+
+templates.env.globals["nav_unread"] = _nav_unread
+templates.env.filters["badge"] = _badge
+
 from app.services import agenda as _agenda  # noqa: E402
 
 templates.env.globals["agenda_active"] = _agenda_active

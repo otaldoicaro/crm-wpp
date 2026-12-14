@@ -22,8 +22,9 @@
     <nav>
       <a href="/" class="{{ 'active' if active_nav == 'pipeline' else '' }}">Pipeline</a>
       {% set insta_tab = active_nav == 'inbox' and tipo is defined and tipo == 'insta' %}
-      <a href="/inbox" class="{{ 'active' if active_nav == 'inbox' and not insta_tab else '' }}">Inbox</a>
-      {% if has_feature(tenant, "instagram_separado") %}<a href="/inbox?tipo=insta" class="{{ 'active' if insta_tab else '' }}" title="Direct do Instagram: fica fora do Inbox do WhatsApp e do Pipeline até alguém clicar em ➡️ Virar lead">📸 Instagram</a>{% endif %}
+      {% set nu = nav_unread(tenant, user) %}
+      <a href="/inbox" class="{{ 'active' if active_nav == 'inbox' and not insta_tab else '' }}" title="Conversas com mensagem não lida">Inbox<span class="nav-badge" data-nav-unread="inbox" {{ "hidden" if not nu.inbox }}>{{ nu.inbox|badge }}</span></a>
+      {% if has_feature(tenant, "instagram_separado") %}<a href="/inbox?tipo=insta" class="{{ 'active' if insta_tab else '' }}" title="Direct do Instagram: fica fora do Inbox do WhatsApp e do Pipeline até alguém clicar em ➡️ Virar lead">📸 Instagram<span class="nav-badge" data-nav-unread="insta" {{ "hidden" if not nu.insta }}>{{ nu.insta|badge }}</span></a>{% endif %}
       <a href="/dashboard" class="{{ 'active' if active_nav == 'dashboard' else '' }}">Dashboard</a>
       {% set seg = segment_for(tenant) %}
       {% if seg.menu_trafego and user.role == "admin" %}<a href="/dashboard?aba=trafego" class="{{ 'active' if active_nav == 'trafego' else '' }}">Tráfego</a>{% endif %}
@@ -147,6 +148,15 @@
     if (document.hidden) return;
     fetch("/notificacoes", { headers: { accept: "application/json" } }).then(function (r) { return r.ok ? r.json() : []; })
       .then(function (list) { (list || []).forEach(show); }).catch(function () {});
+    // 🔴 números do menu (Inbox / 📸 Instagram): conversas não lidas, 10 ou mais = "9+"
+    fetch("/nav-contadores", { headers: { accept: "application/json" } }).then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (c) {
+        document.querySelectorAll("[data-nav-unread]").forEach(function (el) {
+          var n = (c || {})[el.dataset.navUnread];
+          if (n === undefined) return;
+          el.textContent = n >= 10 ? "9+" : String(n); el.hidden = !n;
+        });
+      }).catch(function () {});
   }
   setTimeout(poll, 1500); setInterval(poll, 20000);
 })();
