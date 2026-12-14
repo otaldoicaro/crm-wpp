@@ -168,7 +168,7 @@
 <script>
   // a busca no texto do Inbox só vale enquanto a pessoa está no Inbox
   // (abrir a ficha de um lead a partir da conversa não conta como sair)
-  if (!/^\/(inbox(\/|$)|leads\/)/.test(location.pathname)) document.cookie = "inbox_texto=; Max-Age=0; path=/";
+  if (!/^\/(inbox(\/|$)|leads\/)/.test(location.pathname)) { document.cookie = "inbox_texto=; Max-Age=0; path=/"; document.cookie = "inbox_grupo=; Max-Age=0; path=/"; }
 </script>
 </body>
 </html>

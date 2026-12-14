@@ -272,11 +272,16 @@ def levels(stages: list) -> dict:
     }
 
 
-def summary(leads: list, stages: list, tenant=None) -> dict:
-    """Números do funil + taxa de passagem de cada degrau."""
+def summary(leads: list, stages: list, tenant=None, mql_only: bool = False) -> dict:
+    """Números do funil + taxa de passagem de cada degrau.
+    mql_only (recurso "funil_custos"): Qualificado = só o MQL (respondeu faturamento/investimento acima do mínimo)."""
     lv = levels(stages)
     total = len(leads)
     is_q, is_opp = is_qualified(stages, tenant), is_opportunity(stages)
+    if mql_only:
+        from app.services import lead_profile
+
+        is_q = lead_profile.money_qualified
     qualified = sum(1 for l in leads if is_q(l))
     negotiating = sum(1 for l in leads if is_opp(l))
     won = sum(1 for l in leads if l.stage_id in lv["won_ids"])
@@ -287,10 +292,13 @@ def summary(leads: list, stages: list, tenant=None) -> dict:
     return {
         "steps": [
             {"label": "Leads", "count": total, "rate": None, "rate_label": ""},
-            {"label": "Qualificados", "count": qualified, "rate": rate(qualified, total), "rate_label": "dos leads"},
+            {"label": "Qualificados (MQL)" if mql_only else "Qualificados", "count": qualified,
+             "rate": rate(qualified, total), "rate_label": "dos leads"},
+            # mql_only: proposta pode vir de quem não é MQL (ex: WhatsApp sem faturamento), então a taxa é sobre os leads
             {"label": "Propostas" if _agency(tenant) else "Oportunidades", "count": negotiating,
-             "rate": rate(negotiating, qualified), "rate_label": "dos qualificados"},
-            {"label": "Vendas", "count": won, "rate": rate(won, negotiating), "rate_label": "das oportunidades"},
+             "rate": rate(negotiating, total if mql_only else qualified), "rate_label": "dos leads" if mql_only else "dos qualificados"},
+            {"label": "Vendas", "count": won, "rate": rate(won, negotiating),
+             "rate_label": "das propostas" if _agency(tenant) else "das oportunidades"},
         ],
         "overall": rate(won, total),
     }

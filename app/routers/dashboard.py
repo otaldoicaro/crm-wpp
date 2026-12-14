@@ -1,4 +1,5 @@
 import base64
+import contextvars
 import datetime
 from types import SimpleNamespace
 import json
@@ -11,7 +12,7 @@ import time
 from typing import List, Optional
 
 import requests
-from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, Form, HTTPException, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import and_, case, func, or_
@@ -1399,6 +1400,9 @@ def _inbox_query(
         query = query.filter(followup.stale_condition(funnel._stages(db, tenant.id), tenant))
     if etapa:
         query = query.filter(Lead.stage_id == etapa)
+    group = _INBOX_GROUP.get()
+    if group is not None:  # 📊 faixa de faturamento clicada no Dashboard (recurso funil_custos)
+        query = query.filter(Lead.id.in_(group["ids"] or [""]))
     if user.role != "admin":
         # ↪ lead que o vendedor passou pra outro: fora do Inbox dele, só na aba "Repassados"
         passed = and_(Lead.passed_by.like(f"%{user.id}%"), Lead.assigned_user_id.isnot(None), Lead.assigned_user_id != user.id)
@@ -1607,7 +1611,9 @@ def _inbox_context(
             status_counts[key] = q.with_entities(func.count(func.distinct(Conversation.lead_id))).scalar() or 0
         return status_counts
 
-    counts_key = (tenant.id, user.id, user.role, numero, vendedor, tipo, etapa, aviso, fav, quando, marca)
+    group = _INBOX_GROUP.get()
+    counts_key = (tenant.id, user.id, user.role, numero, vendedor, tipo, etapa, aviso, fav, quando, marca,
+                  group["spec"] if group else "")
     status_counts = _inbox_counts(counts_key, compute_counts, cached_counts)
     unread_total, naolidas_total = status_counts["naorespondidas"], status_counts["naolidas"]
     conversations = _first_per_lead(
@@ -1741,6 +1747,43 @@ INBOX_TEXT_COOKIE = "inbox_texto"
 INBOX_OWN_COOKIE = "inbox_vendedor_padrao"  # 👥 já aplicou o "filtro em mim mesmo" nesta sessão
 
 
+# 📊 Dashboard → "Que leads entraram no período" (recurso funil_custos): clicar numa faixa de faturamento abre o
+# Inbox só com esses leads. Lembrado num cookie (como a busca no texto) até limpar ou sair do Inbox.
+INBOX_GROUP_COOKIE = "inbox_grupo"
+_INBOX_GROUP: contextvars.ContextVar = contextvars.ContextVar("inbox_group", default=None)
+
+
+def _inbox_group(db: Session, tenant: Tenant, user: User, spec: str) -> Optional[dict]:
+    """spec = "faixa|AAAA-MM-DD|AAAA-MM-DD|vendedor|canal" → {"spec", "faixa", "label", "ids", "total"} (None se inválido)."""
+    if not spec or user.role != "admin" or not features.has(tenant, "funil_custos"):
+        return None
+    parts = (spec.split("|") + ["", "", "", "", ""])[:5]
+    faixa, date_from, date_to, seller, canal = parts
+    cfg = lead_profile.config(tenant)
+    if not cfg or not faixa:
+        return None
+    from app.services import mql_report
+
+    query = db.query(Lead).filter(
+        Lead.tenant_id == tenant.id, Lead.deleted_at.is_(None), Lead.tag.notin_(NOT_SALES_TAGS), Lead.is_group.is_(False),
+        companies.not_joined(tenant))
+    start, end = _parse_date(date_from), _parse_date(date_to)
+    if start:
+        query = query.filter(Lead.created_at >= local_to_utc(datetime.datetime.combine(start, datetime.time.min)))
+    if end:
+        query = query.filter(Lead.created_at <= local_to_utc(datetime.datetime.combine(end, datetime.time.max)))
+    if seller:
+        query = query.filter(Lead.assigned_user_id == seller)
+    leads = query.options(selectinload(Lead.attribution)).all()
+    if canal in channels.CHANNEL_KEYS:
+        by_ad = channels.campaign_by_ad(db, tenant.id)
+        leads = [lead for lead in leads if channels.lead_matches(lead, canal, by_ad)]
+    ids = [lead.id for lead in leads
+           if mql_report._bucket(lead_profile._answers(lead).get("faturamento", ""), cfg["faturamento"]) == faixa]
+    period = " a ".join(d.strftime("%d/%m") for d in (start, end) if d)
+    return {"spec": spec, "faixa": faixa, "period": period, "ids": ids, "total": len(ids)}
+
+
 def _render_inbox(request: Request, db: Session, tenant: Tenant, user: User, selected_lead_id: Optional[str]):
     # filtros de número/vendedor ficam lembrados (cookie) ao abrir conversa, responder, etc.
     qp = request.query_params
@@ -1790,9 +1833,19 @@ def _render_inbox(request: Request, db: Session, tenant: Tenant, user: User, sel
     if selected_lead_id:
         inbox_state.mark_read(db, user.id, selected_lead_id)
         _NAV_UNREAD_CACHE.pop((tenant.id, user.id), None)  # 🔴 o número do menu já desconta a conversa aberta
-    ctx = _inbox_context(
-        db, tenant, user, selected_lead_id, qp.get("busca", ""), numero, vendedor, tipo, lidas, _list_limit(qp.get("qtd")), ordem, etapa, aviso, fav, quando, marca
-    )
+    group_spec = qp["grupo"] if "grupo" in qp else unquote(request.cookies.get(INBOX_GROUP_COOKIE, ""))
+    group = _inbox_group(db, tenant, user, group_spec[:300])
+    token = _INBOX_GROUP.set(group)
+    try:
+        ctx = _inbox_context(
+            db, tenant, user, selected_lead_id, qp.get("busca", ""), numero, vendedor, tipo, lidas, _list_limit(qp.get("qtd")), ordem, etapa, aviso, fav, quando, marca
+        )
+        if group:
+            group["with_chat"] = len({lid for (lid,) in db.query(Conversation.lead_id).filter(
+                Conversation.tenant_id == tenant.id, Conversation.lead_id.in_(group["ids"] or [""])).distinct()})
+    finally:
+        _INBOX_GROUP.reset(token)
+    ctx["inbox_group"] = group
     ctx["quick_replies"] = replies_for_js(db, tenant, user)
     # 🔎 busca no texto das conversas: a lista da esquerda vira os resultados e continua ali
     # enquanto a pessoa abre cada conversa (o texto vai no link); some ao apagar o texto
@@ -1806,6 +1859,10 @@ def _render_inbox(request: Request, db: Session, tenant: Tenant, user: User, sel
         response.set_cookie(INBOX_TEXT_COOKIE, quote(texto), samesite="lax")  # sem httponly: o menu apaga
     else:
         response.delete_cookie(INBOX_TEXT_COOKIE)
+    if group:
+        response.set_cookie(INBOX_GROUP_COOKIE, quote(group["spec"]), samesite="lax")  # sem httponly: o menu apaga
+    else:
+        response.delete_cookie(INBOX_GROUP_COOKIE)
     if own_default:
         response.set_cookie(INBOX_OWN_COOKIE, "1", httponly=True, samesite="lax")  # sem validade: vale até fechar o navegador
     response.set_cookie(INBOX_FILTER_COOKIE, f"{numero}|{vendedor}|{tipo}|{lidas}|{ordem}|{etapa}|{aviso}|{fav}|{quando}|{marca}", httponly=True, samesite="lax")
@@ -2376,6 +2433,7 @@ def inbox_refresh(
     marca: str = "",
     ls: str = "",
     ms: str = "",
+    inbox_grupo: str = Cookie(""),
     db: Session = Depends(get_db),
     tenant: Tenant = Depends(current_tenant),
     user: User = Depends(current_user_required),
@@ -2383,36 +2441,40 @@ def inbox_refresh(
     """Chamado a cada poucos segundos pela tela do Inbox: devolve a lista e a
     conversa aberta já desenhadas, com uma "assinatura" pra tela só trocar o
     que mudou (mensagem nova do cliente ou enviada pelo celular)."""
-    # checagem rápida (2 consultas leves): só monta a tela se algo mudou
-    if user.role != "admin":
-        numero = ""
-    vendedor = _clean_vendedor(db, tenant, user, vendedor)
-    limit = _list_limit(qtd)
-    marca = marca if marca in INBOX_MARCAS else ""
-    query, _ = _inbox_query(db, tenant, user, busca, numero, vendedor, tipo, lidas, etapa, aviso, fav, quando, marca)
-    rows = _first_per_lead(
-        query.with_entities(Conversation.id, Conversation.lead_id, Conversation.last_message_at)
-        .order_by(*_inbox_order(ordem))
-        .limit(limit * 2),
-        limit,
-    )
-    current_msg_sig = _msg_sig(db, lead or None)
-    if _list_sig(rows) == ls and current_msg_sig == ms:
-        return JSONResponse({"changed": False})  # nada novo: resposta mínima, sem desenhar nada
-    if lead and current_msg_sig != ms:
-        inbox_state.mark_read(db, user.id, lead)  # chegou mensagem na conversa que está aberta: já foi vista
-    ctx = _inbox_context(db, tenant, user, lead or None, busca, numero, vendedor, tipo, lidas, limit, ordem, etapa, aviso, fav, quando, marca,
-                         cached_counts=True)
-    return JSONResponse(
-        {
-            "list_sig": ctx["list_sig"],
-            "list_html": templates.get_template("_inbox_list.html").render(ctx),
-            "unread_total": ctx["unread_total"],
-            "status_counts": ctx["status_counts"],
-            "msg_sig": ctx["msg_sig"],
-            "msg_html": templates.get_template("_inbox_messages.html").render(ctx) if lead else "",
-        }
-    )
+    token = _INBOX_GROUP.set(_inbox_group(db, tenant, user, unquote(inbox_grupo)[:300]))  # 📊 faixa do Dashboard
+    try:
+        # checagem rápida (2 consultas leves): só monta a tela se algo mudou
+        if user.role != "admin":
+            numero = ""
+        vendedor = _clean_vendedor(db, tenant, user, vendedor)
+        limit = _list_limit(qtd)
+        marca = marca if marca in INBOX_MARCAS else ""
+        query, _ = _inbox_query(db, tenant, user, busca, numero, vendedor, tipo, lidas, etapa, aviso, fav, quando, marca)
+        rows = _first_per_lead(
+            query.with_entities(Conversation.id, Conversation.lead_id, Conversation.last_message_at)
+            .order_by(*_inbox_order(ordem))
+            .limit(limit * 2),
+            limit,
+        )
+        current_msg_sig = _msg_sig(db, lead or None)
+        if _list_sig(rows) == ls and current_msg_sig == ms:
+            return JSONResponse({"changed": False})  # nada novo: resposta mínima, sem desenhar nada
+        if lead and current_msg_sig != ms:
+            inbox_state.mark_read(db, user.id, lead)  # chegou mensagem na conversa que está aberta: já foi vista
+        ctx = _inbox_context(db, tenant, user, lead or None, busca, numero, vendedor, tipo, lidas, limit, ordem, etapa, aviso, fav, quando, marca,
+                             cached_counts=True)
+        return JSONResponse(
+            {
+                "list_sig": ctx["list_sig"],
+                "list_html": templates.get_template("_inbox_list.html").render(ctx),
+                "unread_total": ctx["unread_total"],
+                "status_counts": ctx["status_counts"],
+                "msg_sig": ctx["msg_sig"],
+                "msg_html": templates.get_template("_inbox_messages.html").render(ctx) if lead else "",
+            }
+        )
+    finally:
+        _INBOX_GROUP.reset(token)
 
 
 # ---------- Visão da equipe: até 4 vendedores lado a lado (só admin) ----------
@@ -3733,9 +3795,10 @@ def dashboard_view(
         seller_rows.append(seller_row(s, mine))
     seller_rows.sort(key=lambda r: (r["won"], r["total"]), reverse=True)
     team_row = seller_row(None, all_period_leads if heavy else [])
-    commercial_funnel = funnel.summary(leads, stages, tenant)
+    funnel_costs = aba == "comercial" and features.has(tenant, "funil_custos")
+    commercial_funnel = funnel.summary(leads, stages, tenant, mql_only=funnel_costs)
     funnel_extra = None
-    if aba == "comercial" and features.has(tenant, "funil_custos"):  # 💰 custos no funil + funil de MQL + tipos de lead
+    if funnel_costs:  # 💰 custos no funil + funil de MQL + tipos de lead
         spend_q = db.query(CampaignSpend.campaign, CampaignSpend.platform, func.sum(CampaignSpend.spend)).filter(
             CampaignSpend.tenant_id == tenant.id)
         if range_from:
@@ -3748,9 +3811,11 @@ def dashboard_view(
         cfg = lead_profile.config(tenant)
         funnel_extra = {
             "spend": spend,
+            "de": to_local(range_from).date().isoformat() if range_from else "",
+            "ate": to_local(range_to).date().isoformat() if range_to else "",
             "mql": funnel.with_costs(funnel.mql_summary(leads, stages, tenant), spend,
                                      ("por MQL", "por proposta", "por venda (CAC)")) if cfg else None,
-            "types": mql_report.build(leads, cfg, {}, funnel.is_qualified(stages, tenant))["summary"] if cfg else None,
+            "types": mql_report.build(leads, cfg, {}, lead_profile.money_qualified)["summary"] if cfg else None,
         }
     lost_leads = [lead for lead in leads if lead.stage_id in lost_stage_ids]
     loss_counts: dict = {}
@@ -3897,7 +3962,7 @@ def dashboard_view(
             .order_by(ConversionEvent.created_at.desc()).limit(12).all() if aba == "integracoes" and is_admin else [],
             "capi_msg": request.query_params.get("capi", ""),
             "with_chat": with_chat,
-            "top_sold": products.top_sold(db, won_leads) if heavy else None,
+            "top_sold": products.top_sold(db, won_leads) if heavy and segments.shows_top_sold(tenant) else None,
             "canal": canal,
             "channel_options": channels.CHANNELS,
             "wa_numbers": db.query(WhatsAppNumber).filter(WhatsAppNumber.tenant_id == tenant.id, WhatsAppNumber.is_active.is_(True),

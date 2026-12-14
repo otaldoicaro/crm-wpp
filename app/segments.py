@@ -161,6 +161,7 @@ SEGMENTS = {
     },
     # agência de marketing (vende serviço: tráfego, CRM, LPs…); os leads são empresas
     "agencia": {
+        "top_sold": False,  # 📊 Dashboard sem "O que mais vendeu" (peças / carros dos clientes): agência não vende peça
         "label": "Agência de marketing",
         "loss_reasons": [
             "Preço",
@@ -239,6 +240,11 @@ def key_for(tenant) -> str:
 
 def segment_for(tenant) -> dict:
     return SEGMENTS[key_for(tenant)]
+
+
+def shows_top_sold(tenant) -> bool:
+    """Bloco "O que mais vendeu" (🔧 peças / 🚗 carros) no Dashboard: só nos ramos que vendem isso."""
+    return segment_for(tenant).get("top_sold", True)
 
 
 def loss_reasons(tenant) -> list:

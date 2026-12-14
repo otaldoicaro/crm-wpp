@@ -108,6 +108,12 @@
     });
   })();
   </script>
+  {% if inbox_group %}
+  <div class="text-search-head">
+    <span>📊 <b>{{ inbox_group.faixa }}</b>{% if inbox_group.period %} · entraram de {{ inbox_group.period }}{% endif %}: {{ inbox_group.with_chat }} conversa(s){% if inbox_group.total > inbox_group.with_chat %} · {{ inbox_group.total - inbox_group.with_chat }} lead(s) ainda sem conversa{% endif %}</span>
+    <a href="{{ request.url.path }}?grupo=" data-reset-scroll>✕ ver todas</a>
+  </div>
+  {% endif %}
   {% if text_hits is not none %}
   <div class="text-search-head">
     <span><b>{{ text_hits|length }}{{ "+" if text_hits|length >= 100 }}</b> conversa(s) com “{{ texto }}”</span>
