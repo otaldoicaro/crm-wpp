@@ -296,6 +296,43 @@ def summary(leads: list, stages: list, tenant=None) -> dict:
     }
 
 
+COST_LABELS = ("por lead", "por qualificado", "por proposta", "por venda (CAC)")
+
+
+def with_costs(summary_: dict, spend: float, labels: tuple = COST_LABELS) -> dict:
+    """💰 Recurso "funil_custos": custo de cada degrau = investimento do período (todas as plataformas) ÷ quantos."""
+    for i, step in enumerate(summary_["steps"]):
+        step["cost"] = (spend / step["count"]) if spend and step["count"] else None
+        step["cost_label"] = labels[i] if i < len(labels) else ""
+    summary_["spend"] = spend
+    return summary_
+
+
+def mql_summary(leads: list, stages: list, tenant=None) -> dict:
+    """🎯 Funil só dos MQLs (faturamento/investimento acima do mínimo, lead_profile.money_qualified):
+    MQLs → Propostas → Vendas, contando só entre os MQLs."""
+    from app.services import lead_profile
+
+    lv = levels(stages)
+    is_opp = is_opportunity(stages)
+    mqls = [l for l in leads if lead_profile.money_qualified(l)]
+    props = sum(1 for l in mqls if is_opp(l))
+    won = sum(1 for l in mqls if l.stage_id in lv["won_ids"])
+
+    def rate(part, whole):
+        return round(100 * part / whole, 1) if whole else None
+
+    return {
+        "steps": [
+            {"label": "MQLs", "count": len(mqls), "rate": rate(len(mqls), len(leads)), "rate_label": "dos leads"},
+            {"label": "Propostas", "count": props, "rate": rate(props, len(mqls)), "rate_label": "dos MQLs"},
+            {"label": "Vendas", "count": won, "rate": rate(won, props), "rate_label": "das propostas"},
+        ],
+        "overall": rate(won, len(mqls)),
+        "overall_label": "MQL → venda",
+    }
+
+
 def is_opportunity(stages: list):
     """Função lead -> bool: chegou em Negociando (recebeu preço) em algum momento, ou ganhou."""
     lv = levels(stages)

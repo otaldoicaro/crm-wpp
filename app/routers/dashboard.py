@@ -3734,6 +3734,24 @@ def dashboard_view(
     seller_rows.sort(key=lambda r: (r["won"], r["total"]), reverse=True)
     team_row = seller_row(None, all_period_leads if heavy else [])
     commercial_funnel = funnel.summary(leads, stages, tenant)
+    funnel_extra = None
+    if aba == "comercial" and features.has(tenant, "funil_custos"):  # 💰 custos no funil + funil de MQL + tipos de lead
+        spend_q = db.query(CampaignSpend.campaign, CampaignSpend.platform, func.sum(CampaignSpend.spend)).filter(
+            CampaignSpend.tenant_id == tenant.id)
+        if range_from:
+            spend_q = spend_q.filter(CampaignSpend.date >= to_local(range_from).date())
+        if range_to:
+            spend_q = spend_q.filter(CampaignSpend.date <= to_local(range_to).date())
+        spend = sum(total or 0 for cname, platform, total in spend_q.group_by(CampaignSpend.campaign, CampaignSpend.platform)
+                    if not canal or channels.spend_matches(cname, platform, canal))
+        funnel.with_costs(commercial_funnel, spend)
+        cfg = lead_profile.config(tenant)
+        funnel_extra = {
+            "spend": spend,
+            "mql": funnel.with_costs(funnel.mql_summary(leads, stages, tenant), spend,
+                                     ("por MQL", "por proposta", "por venda (CAC)")) if cfg else None,
+            "types": mql_report.build(leads, cfg, {}, funnel.is_qualified(stages, tenant))["summary"] if cfg else None,
+        }
     lost_leads = [lead for lead in leads if lead.stage_id in lost_stage_ids]
     loss_counts: dict = {}
     for lead in lost_leads:
@@ -3865,6 +3883,7 @@ def dashboard_view(
             "is_admin": is_admin,
             "team_row": team_row,
             "commercial_funnel": commercial_funnel,
+            "funnel_extra": funnel_extra,
             "loss_rows": loss_rows,
             "lost_total": len(lost_leads),
             "my_stats": my_numbers,

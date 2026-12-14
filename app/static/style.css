@@ -1360,3 +1360,5 @@ a.mql-chip:hover { border-color: var(--y); }
 .mql-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
 .mql-filters input[type=search], .mql-filters select { max-width: 100%; min-width: 150px; }
 .mql-only { display: inline-flex; gap: 6px; align-items: center; font-size: .85rem; }
+.cf-cost { font-size: .78rem; margin-top: 2px; }
+.cf-cost b { font-size: .86rem; }

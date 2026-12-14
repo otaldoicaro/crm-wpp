@@ -46,6 +46,9 @@ FEATURES = {
                           "(reação a story, por exemplo) não aparece",
     "bing_ads": "📊 Bing (Microsoft Advertising) no Tráfego: em ⚙ Configurações → Integrações aparece o script que manda o gasto, "
                 "as impressões e os cliques das campanhas do Bing pro 📊 Tráfego, junto com os leads de cada campanha",
+    "funil_custos": "💰 Custos no funil do Dashboard: custo por lead, por qualificado, por proposta e por venda (investimento "
+                    "de todas as plataformas no período), um funil só dos MQLs (MQL → proposta → venda) e quantos leads e "
+                    "MQLs entraram em cada faixa de faturamento",
     "empresas": "🏢 Empresas no Pipeline: no status do lead dá pra juntar o contato ao card de outra pessoa da mesma empresa "
                 "(ex: quem chamou passou o número do sócio). O card mostra os contatos juntos e conta como um lead só",
     "dash_agencia": "📊 Dashboard de agência: Leads = todos que entraram · Qualificados = faturamento a partir de R$ 100 mil (Meta: R$ 50 mil) ou "
@@ -75,7 +78,7 @@ GROUPS = [
     ("👥 Vendedores", ["vendedor_ve_todos", "sem_passar_lead", "passar_troca_numero", "passar_so_na_ficha"]),
     ("🤖 Mensagens automáticas pro cliente", ["followup_automatico", "followup_so_24h", "mensagem_fora_horario"]),
     ("💰 Venda e pagamento", ["pagamento_parcelado"]),
-    ("📊 Dashboard e telas", ["auditoria_no_dashboard", "dash_agencia", "dash_mql", "bing_ads", "tarefas", "empresas"]),
+    ("📊 Dashboard e telas", ["auditoria_no_dashboard", "dash_agencia", "dash_mql", "funil_custos", "bing_ads", "tarefas", "empresas"]),
     ("🗑️ Lixeira", ["lixeira_apaga"]),
 ]
 

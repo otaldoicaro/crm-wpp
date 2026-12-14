@@ -63,6 +63,8 @@ Estado atual: `docker exec -i crm-app python -m scripts.recurso lista junta`.
 - 14/12/2026: 🔴 número de conversas não lidas no menu, em Inbox (todos os CRMs) e 📸 Instagram (10 ou mais = "9+").
 - 14/12/2026: 📊 Bing (Microsoft Advertising) no Tráfego (recurso `bing_ads`): script na conta do Bing manda o gasto
   diário pro CRM (⚙ Configurações → Integrações). Casa com os leads de `utm_source=bing` pelo nome da campanha.
+- 14/12/2026: 💰 Custos no funil do Dashboard (recurso `funil_custos`): custo por lead/qualificado/proposta/venda com o
+  investimento de todas as plataformas, funil só dos MQLs (MQL → proposta → venda) e "Que leads entraram" por faixa de faturamento.
 
 ## Pendências
 - Bing: ligar `bing_ads`, colar o script na conta do Microsoft Advertising, deixar a marcação automática de UTM ligada.

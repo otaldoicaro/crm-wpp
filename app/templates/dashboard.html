@@ -29,6 +29,7 @@
   </div>
 </div>
 
+{% macro brl2(v) -%}{{ "—" if v is none else "R$ " ~ "{:,.2f}".format(v).replace(",", "X").replace(".", ",").replace("X", ".") }}{%- endmacro %}
 {% macro funnel_view(f) -%}
 {# funil de verdade: cada degrau é um trapézio mais estreito que o anterior; o número e a
    taxa de passagem ficam dentro / ao lado #}
@@ -43,10 +44,10 @@
         <b>{{ st.count }}</b><span>{{ st.label }}</span>
       </div>
     </div>
-    <div class="cf-side">{% if not loop.first %}<b>{{ (st.rate|string).replace(".", ",") ~ "%" if st.rate is not none else "—" }}</b> <span class="muted">{{ st.rate_label }}</span>{% endif %}</div>
+    <div class="cf-side">{% if not loop.first %}<b>{{ (st.rate|string).replace(".", ",") ~ "%" if st.rate is not none else "—" }}</b> <span class="muted">{{ st.rate_label }}</span>{% endif %}{% if st.cost_label is defined %}<div class="cf-cost">💰 <b>{{ brl2(st.cost) if st.cost is not none else "—" }}</b> <span class="muted">{{ st.cost_label }}</span></div>{% endif %}</div>
   </div>
   {% endfor %}
-  <div class="cfunnel-overall">Conversão total (leads → vendas): <b>{{ (f.overall|string).replace(".", ",") ~ "%" if f.overall is not none else "—" }}</b></div>
+  <div class="cfunnel-overall">Conversão total ({{ f.overall_label or "leads → vendas" }}): <b>{{ (f.overall|string).replace(".", ",") ~ "%" if f.overall is not none else "—" }}</b>{% if f.spend is defined %} · Investido no período (todas as plataformas): <b>{{ brl2(f.spend) if f.spend else "R$ 0" }}</b>{% endif %}</div>
 </div>
 {%- endmacro %}
 
@@ -177,8 +178,35 @@
 <div class="section-title"><h3 style="margin:0">Funil comercial{{ "" if seller or not is_admin else " — equipe toda" }}</h3></div>
 <div class="card">
   {{ funnel_view(commercial_funnel) }}
-  <p class="muted" style="margin:10px 0 0; font-size:.78rem">Conta a etapa mais avançada que cada lead já alcançou: quem negociou e depois foi perdido continua contando como negociação. Leads de antes desta versão contam pela etapa em que estão hoje.</p>
+  <p class="muted" style="margin:10px 0 0; font-size:.78rem">Conta a etapa mais avançada que cada lead já alcançou: quem negociou e depois foi perdido continua contando como negociação. Leads de antes desta versão contam pela etapa em que estão hoje.{% if funnel_extra %} Custo = investimento do período em todas as plataformas (Meta, Google, Bing) ÷ quantos chegaram em cada etapa{{ "; com vendedor filtrado, o investimento continua sendo o da empresa toda" if seller }}.{% endif %}</p>
 </div>
+{% if funnel_extra and funnel_extra.mql %}
+<div class="section-title"><h3 style="margin:0">🎯 Funil dos MQLs{{ "" if seller or not is_admin else " — equipe toda" }}</h3></div>
+<div class="card">
+  {{ funnel_view(funnel_extra.mql) }}
+  <p class="muted" style="margin:10px 0 0; font-size:.78rem">Só quem respondeu faturamento ou investimento acima do mínimo (o MQL da ficha/formulário): quantos viraram proposta e venda.</p>
+</div>
+{% endif %}
+{% if funnel_extra and funnel_extra.types %}
+<div class="section-title"><h3 style="margin:0">Que leads entraram no período</h3></div>
+<div class="card">
+  <table class="table-simple">
+    <thead><tr><th>Faturamento por mês</th><th class="num">Leads</th><th class="num">% dos leads</th><th class="num">MQL</th><th>De onde vieram</th></tr></thead>
+    <tbody>
+    {% for r in funnel_extra.types %}
+      <tr>
+        <td><b>{{ r.faixa }}</b></td>
+        <td class="num">{{ r.leads }}</td>
+        <td class="num">{{ (r.share|string).replace(".", ",") }}%</td>
+        <td class="num">{{ r.mql or "—" }}</td>
+        <td>{% for name, n in r.platforms %}<span class="mql-chip">{{ name }} {{ n }}</span>{% else %}—{% endfor %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if has_feature(tenant, "dash_mql") %}<p class="muted" style="margin:10px 0 0; font-size:.78rem"><a href="/dashboard?aba=mql&date_range={{ date_range }}&date_from={{ date_from }}&date_to={{ date_to }}&seller={{ seller }}">Ver a lista dos leads de cada faixa e as campanhas →</a></p>{% endif %}
+</div>
+{% endif %}
 
 {% if top_sold and top_sold.total %}
 <div class="section-title"><h3 style="margin:0">O que mais vendeu ({{ top_sold.total }} venda{{ "s" if top_sold.total != 1 }})</h3></div>
@@ -671,7 +699,6 @@
 
 {% if aba == "criativos" %}
 {% macro brl(v) -%}{{ "—" if v is none else "R$ " ~ "{:,.0f}".format(v).replace(",", ".") }}{%- endmacro %}
-{% macro brl2(v) -%}{{ "—" if v is none else "R$ " ~ "{:,.2f}".format(v).replace(",", "X").replace(".", ",").replace("X", ".") }}{%- endmacro %}
 {% macro pctv(v) -%}{{ "—" if v is none else ("%.2f"|format(v)).replace(".", ",") ~ "%" }}{%- endmacro %}
 {% macro intv(v) -%}{{ "{:,}".format(v or 0).replace(",", ".") }}{%- endmacro %}
 <div class="section-title" id="criativos"><h3 style="margin:0">🎨 Criativos ({{ creatives|length }})</h3>
