@@ -69,6 +69,8 @@ Estado atual: `docker exec -i crm-app python -m scripts.recurso lista junta`.
   na mesma regra; clicar na faixa abre o Inbox só com esses leads; "O que mais vendeu" (peças/carros) sai do ramo agência.
 - 14/12/2026: 📊 Bing: o CRM reconhece o clique do Bing (msclkid) no link do WhatsApp do site, no formulário e no Leadster
   (com `bing_ads`); `scripts.origem_bing junta [--aplicar]` acerta a origem dos leads antigos com sinal de Bing.
+- 14/12/2026: revisão de textos de outros ramos nas telas da Junta: some "O que mais vendeu" (peças/carros); 1ª mensagem
+  automática vira uma só (sem {carro}/{peca}); "loja" vira "agência" nos textos de ⚙ Configurações (ramo agência).
 
 ## Pendências
 - Bing: rodar `scripts.origem_bing junta` e mandar o print; deixar ligada a marcação automática de UTM no Microsoft Advertising.

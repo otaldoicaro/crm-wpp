@@ -162,6 +162,8 @@ SEGMENTS = {
     # agência de marketing (vende serviço: tráfego, CRM, LPs…); os leads são empresas
     "agencia": {
         "top_sold": False,  # 📊 Dashboard sem "O que mais vendeu" (peças / carros dos clientes): agência não vende peça
+        "store": "agência",  # textos de ⚙ Configurações dizem "a agência fechada", não "a loja"
+        "form_items": False,  # 🤖 o formulário não traz peça/carro: a 1ª mensagem automática é uma só (sem {carro}/{peca})
         "label": "Agência de marketing",
         "loss_reasons": [
             "Preço",
@@ -240,6 +242,14 @@ def key_for(tenant) -> str:
 
 def segment_for(tenant) -> dict:
     return SEGMENTS[key_for(tenant)]
+
+
+def reword(text: str, tenant) -> str:
+    """"loja" nos textos de ajuda vira a palavra do ramo (agência: "agência"); nos outros ramos fica igual."""
+    import re
+
+    store = segment_for(tenant).get("store")
+    return re.sub(r"\bloja\b", store, text or "") if store else text
 
 
 def shows_top_sold(tenant) -> bool:

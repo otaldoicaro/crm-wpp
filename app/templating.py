@@ -51,6 +51,7 @@ templates.env.globals["fmt_metric"] = _traffic.fmt
 templates.env.globals["auto_stage"] = funnel.is_automatic  # etapas que só o CRM preenche
 templates.env.globals["loss_reasons"] = segments.loss_reasons  # motivos de perda do ramo do cliente
 templates.env.globals["segment_for"] = segments.segment_for
+templates.env.filters["ramo"] = segments.reword  # {{ "texto com loja"|ramo(tenant) }}
 templates.env.globals["has_feature"] = features.has  # recursos ligados só pra este cliente
 from app.services import campaign_tags as _campaign_tags  # noqa: E402
 

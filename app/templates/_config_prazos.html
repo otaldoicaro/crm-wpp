@@ -73,16 +73,21 @@
     <input type="number" min="1" max="60" step="1" name="auto_hello_minutes" value="{{ tenant.auto_hello_minutes or 3 }}" style="width:70px"> minutos,
     pelo WhatsApp do vendedor do rodízio. O lead vai pra {{ hello_stage }}.
   </label>
+  {% set form_items = segment_for(tenant).get("form_items", True) %}
+  {% if form_items %}
   <textarea name="auto_hello_text" rows="7" style="width:100%;max-width:560px;margin-top:8px">{{ tenant.auto_hello_text or hello_default }}</textarea>
   <p class="muted">Dá pra usar: {nome} (1º nome do cliente) · {vendedor} · {carro} (carros marcados no site) · {peca} (sem SKU nem preço) · {ano} · {marca} · {modelo} · {empresa}.
     Se o formulário não tiver algum dado, a linha com ele não vai. Só manda das 8h às 21h (formulário de madrugada recebe às 8h) e uma vez por lead.</p>
+  {% else %}{# ramo sem peça/carro no formulário (agência): só a mensagem de baixo é usada #}
+  <input type="hidden" name="auto_hello_text" value="{{ tenant.auto_hello_text or hello_default }}">
+  {% endif %}
   {% if has_dispatch %}
-  <p class="muted" style="margin-top:8px">📤 <b>Números de disparo:</b> se algum WhatsApp estiver marcado como “Número de disparo” (menu WhatsApp), a 1ª mensagem sai só por eles, em rodízio, e nunca pelo WhatsApp do vendedor ou da loja. O vendedor do rodízio responde pelo CRM.
+  <p class="muted" style="margin-top:8px">📤 <b>Números de disparo:</b> se algum WhatsApp estiver marcado como “Número de disparo” (menu WhatsApp), a 1ª mensagem sai só por eles, em rodízio, e nunca pelo WhatsApp do vendedor ou da {{ 'loja'|ramo(tenant) }}. O vendedor do rodízio responde pelo CRM.
     No máximo <input type="number" min="1" max="200" name="dispatch_daily_limit" value="{{ tenant.dispatch_daily_limit or 30 }}" style="width:70px"> primeiras mensagens por número de disparo por dia; passou disso, os próximos leads esperam o dia seguinte.</p>
   {% endif %}
-  <label style="display:block;margin-top:10px"><b>Quando o formulário não diz a peça (ou o carro)</b> — o lead vai só pra Em atendimento:</label>
-  <textarea name="auto_hello_generic_text" rows="4" style="width:100%;max-width:560px;margin-top:6px">{{ tenant.auto_hello_generic_text or hello_generic_default }}</textarea>
-  <p class="muted">Dá pra usar {nome}, {vendedor} e {empresa}.</p>
+  {% if form_items %}<label style="display:block;margin-top:10px"><b>Quando o formulário não diz a peça (ou o carro)</b> — o lead vai só pra Em atendimento:</label>{% endif %}
+  <textarea name="auto_hello_generic_text" rows="{{ 4 if form_items else 7 }}" style="width:100%;max-width:560px;margin-top:{{ 6 if form_items else 8 }}px">{{ tenant.auto_hello_generic_text or hello_generic_default }}</textarea>
+  <p class="muted">Dá pra usar {nome} (1º nome do cliente), {vendedor} e {empresa}.{% if not form_items %} Só manda das 8h às 21h (formulário de madrugada recebe às 8h) e uma vez por lead.{% endif %}</p>
 
   {% endif %}
   {% if "followup_automatico" in menu or "followup_so_24h" in menu %}
@@ -103,7 +108,7 @@
   {% endif %}
   {% if "mensagem_fora_horario" in menu %}
   <h3 id="fora-do-horario">🌙 Mensagem fora do horário {% if "mensagem_fora_horario" in features_on %}<span class="goal-ok" style="font-size:.8rem">ligado</span>{% else %}<span class="muted" style="font-size:.8rem">(desligado — ligue na aba ⚙️ Recursos)</span>{% endif %}</h3>
-  <p class="muted">O cliente escreveu com a loja fechada ({{ after_hours_label }}): sai esta resposta pelo WhatsApp onde ele escreveu, uma vez por noite.
+  <p class="muted">O cliente escreveu com a {{ 'loja'|ramo(tenant) }} fechada ({{ after_hours_label }}): sai esta resposta pelo WhatsApp onde ele escreveu, uma vez por noite.
     Não sai se o vendedor falou com ele nos últimos 30 minutos, e o cliente continua aparecendo como aguardando resposta.</p>
   {% if after_hours_detail_default %}
   <label style="display:block;margin-top:6px"><b>Quando o cliente já disse a peça, o carro e o ano</b> (ex: “farol do gol 2015”):</label>
@@ -112,7 +117,7 @@
   {% endif %}
   <textarea name="after_hours_text" rows="7" style="width:100%;max-width:560px">{{ tenant.after_hours_text or after_hours_default }}</textarea>
   <p class="muted">Dá pra usar: {nome} (1º nome do cliente) · {vendedor} · {empresa} · {horario} (o horário de atendimento acima, por extenso) ·
-    {retorno} (“hoje cedo”, “amanhã cedo” ou “segunda cedinho”) · {Dia} / {dia} (“Amanhã” / “amanhã”, “Segunda” / “segunda”, “Hoje” / “hoje”), conforme quando a loja abre de novo.</p>
+    {retorno} (“hoje cedo”, “amanhã cedo” ou “segunda cedinho”) · {Dia} / {dia} (“Amanhã” / “amanhã”, “Segunda” / “segunda”, “Hoje” / “hoje”), conforme quando a {{ 'loja'|ramo(tenant) }} abre de novo.</p>
 
   {% endif %}
   {% if "agendamentos" in features_on %}
@@ -135,7 +140,7 @@
   <fieldset class="cfg-features">
     <legend>{{ group }}</legend>
     {% for key in keys %}
-    <label class="check"><input type="checkbox" name="feature" value="{{ key }}" {{ "checked" if key in features_on }}> {{ feature_list[key] }}</label>
+    <label class="check"><input type="checkbox" name="feature" value="{{ key }}" {{ "checked" if key in features_on }}> {{ feature_list[key]|ramo(tenant) }}</label>
     {% endfor %}
   </fieldset>
   {% endfor %}
