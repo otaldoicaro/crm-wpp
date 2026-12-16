@@ -378,6 +378,33 @@
 {%- endmacro %}
 <div class="section-title" id="trafego"><h3 style="margin:0">Tráfego pago x comercial</h3></div>
 <p style="margin:-6px 0 8px"><a class="pill" href="/dashboard?aba=criativos&{{ tab_qs }}">🎨 Ver os criativos com imagem</a></p>
+{% if quebra is not none %}
+<div class="card" id="alerta-quebra" style="margin:0 0 12px;border-left:4px solid {{ '#d9534f' if quebra.rows else '#5cb85c' }}">
+  <b>{{ "🚨 Diferença acima de " ~ ("%d"|format(quebra.limit)) ~ "% entre o Meta e o WhatsApp" if quebra.rows else "✅ Conversas do Meta e pessoas no WhatsApp batem (dentro de " ~ ("%d"|format(quebra.limit)) ~ "%)" }}</b>
+  <div class="muted" style="font-size:.8rem">Conversas iniciadas que o Meta conta x pessoas que chegaram no WhatsApp (leads ligados à campanha). Campanhas com menos de 5 conversas não entram.</div>
+  {% if quebra.rows %}
+  <table style="margin-top:8px"><thead><tr><th>Nível</th><th>Campanha</th><th>Conjunto</th><th class="num">Conversas (Meta)</th><th class="num">Pessoas (WhatsApp)</th><th class="num">Diferença</th><th></th></tr></thead><tbody>
+  {% for a in quebra.rows %}<tr><td>{{ a.level }}</td><td>{{ a.campaign }}</td><td>{{ a.name if a.level == "Conjunto" else "—" }}</td><td class="num">{{ a.meta }}</td><td class="num">{{ a.people }}</td><td class="num"><b>{{ ("%.0f"|format(a.gap)) }}%</b></td><td>{{ a.more }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% endif %}
+  {% if is_admin and not user.read_only and agency_admin(user) %}
+  <form method="post" action="/dashboard/quebra-meta" style="margin-top:8px;display:flex;gap:6px;align-items:center">
+    <label class="muted" style="font-size:.8rem">Limite do alerta (%)</label>
+    <input name="limite" value="{{ '%d'|format(quebra.limit) }}" inputmode="numeric" style="width:70px">
+    <button class="pill" type="submit">Salvar</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+{% if hook_on and traffic and traffic.ads %}
+<div class="card" id="hook-retencao" style="margin:0 0 12px;overflow:auto">
+  <b>🎬 Hook, retenção e seguidores por anúncio</b>
+  <div class="muted" style="font-size:.8rem">Hook = vistas de 3 s ÷ impressões · Retenção = quem viu até o fim (ou 15 s) ÷ vistas de 3 s · Seguidores = os que o Meta atribui ao anúncio</div>
+  <table style="margin-top:8px"><thead><tr><th>Anúncio</th><th class="num">Impressões</th><th class="num">Hook</th><th class="num">Retenção</th><th class="num">Seguidores</th></tr></thead><tbody>
+  {% for ad in traffic.ads if ad.video_3s or ad.follows %}<tr><td>{{ ad.name }}</td><td class="num">{{ ad.impressions }}</td><td class="num">{{ (("%.1f"|format(ad.hook_rate)).replace(".", ",") ~ "%") if ad.hook_rate is not none else "—" }}</td><td class="num">{{ (("%.1f"|format(ad.retention)).replace(".", ",") ~ "%") if ad.retention is not none else "—" }}</td><td class="num">{{ ad.follows }}</td></tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endif %}
 <p class="muted" style="margin:-6px 0 10px; font-size:.78rem">Vendas e receita aqui = leads que <b>entraram</b> no período por uma campanha. A receita total do período (inclusive de leads mais antigos e sem anúncio) fica em 📊 Comercial → 💰 Vendas fechadas no período.</p>
 {% set period_qs = "date_range=" ~ (date_range|urlencode) ~ "&date_from=" ~ (date_from|urlencode) ~ "&date_to=" ~ (date_to|urlencode) ~ "&seller=" ~ (seller|urlencode) %}
 {% set t = traffic.total %}
@@ -774,6 +801,11 @@
         <div><span>Receita</span><b>{{ brl(c.revenue) if c.revenue else "—" }}</b></div>
         <div><span>ROAS</span><b>{{ ("%.1f"|format(c.roas)).replace(".", ",") ~ "x" if c.roas is not none else "—" }}</b></div>
         <div><span>CAC</span><b>{{ brl(c.cac) }}</b></div>
+        {% if hook_on %}
+        <div><span title="Vistas de 3 s ÷ impressões">Hook</span><b>{{ pctv(c.hook_rate) }}</b></div>
+        <div><span title="Quem viu até o fim (ou 15 s) ÷ vistas de 3 s">Retenção</span><b>{{ pctv(c.retention) }}</b></div>
+        <div><span title="Seguidores que o Meta atribui ao anúncio">Seguidores</span><b>{{ intv(c.follows) }}</b></div>
+        {% endif %}
       </div>
       <div class="cr-links">
         {% if cr and cr.preview_url %}<a class="pill" href="{{ cr.preview_url }}" target="_blank" rel="noopener" title="Prévia do anúncio como o cliente vê">👁 Prévia do anúncio</a>{% endif %}

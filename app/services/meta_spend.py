@@ -34,6 +34,28 @@ INSIGHT_FIELDS = (
 )
 
 
+EXTRA_FIELDS = ("video_thruplay_watched_actions,video_p100_watched_actions")
+# tipos de ação do Meta que contam como "seguidor novo do Instagram trazido pelo anúncio"
+FOLLOW_TYPES = ("follow", "instagram_profile_follow", "instagram_profile_follow_v2", "onsite_conversion.follow")
+
+
+def _video(row: dict, key: str) -> int:
+    """Soma uma métrica de vídeo do Meta (lista de {action_type, value})."""
+    total = 0
+    for item in row.get(key) or []:
+        try:
+            total += int(float(item.get("value") or 0))
+        except (ValueError, TypeError):
+            pass
+    return total
+
+
+def _wants_extra(db, tenant) -> bool:
+    from app import features
+
+    return features.has(tenant, "alerta_quebra_meta") or features.has(tenant, "criativos_hook_retencao")
+
+
 def _action(row: dict, *types: str) -> int:
     total = 0
     for item in row.get("actions") or []:
@@ -95,21 +117,21 @@ def detect_accounts(db, tenant: Tenant) -> list:
 CHUNK_DAYS = 10  # 90 dias de uma vez, por anúncio e por dia, passa do limite do Meta ("reduce the amount of data")
 
 
-def fetch_insights(account_id: str, since: datetime.date, until: datetime.date) -> list:
+def fetch_insights(account_id: str, since: datetime.date, until: datetime.date, extra: bool = False) -> list:
     """Uma linha por anúncio por dia, buscando de 10 em 10 dias."""
     rows, start = [], since
     while start <= until:
         end = min(until, start + datetime.timedelta(days=CHUNK_DAYS - 1))
-        rows.extend(_fetch_range(account_id, start, end))
+        rows.extend(_fetch_range(account_id, start, end, extra))
         start = end + datetime.timedelta(days=1)
     return rows
 
 
-def _fetch_range(account_id: str, since: datetime.date, until: datetime.date) -> list:
+def _fetch_range(account_id: str, since: datetime.date, until: datetime.date, extra: bool = False) -> list:
     url = f"{GRAPH}/act_{account_id}/insights"
     params = {
         "level": "ad",
-        "fields": INSIGHT_FIELDS,
+        "fields": INSIGHT_FIELDS + ("," + EXTRA_FIELDS if extra else ""),
         "time_increment": 1,
         "time_range": json.dumps({"since": since.isoformat(), "until": until.isoformat()}),
         "limit": 200,
@@ -142,9 +164,10 @@ def sync_tenant(db, tenant: Tenant, days: int | None = None) -> int:
     until = datetime.date.today()
     since = until - datetime.timedelta(days=days - 1)
 
+    extra = _wants_extra(db, tenant)
     rows = []
     for account in accounts:
-        rows.extend(fetch_insights(account, since, until))
+        rows.extend(fetch_insights(account, since, until, extra))
     # troca os dias buscados de uma vez (busca primeiro: se o Meta falhar, nada é apagado)
     db.query(CampaignSpend).filter(
         CampaignSpend.tenant_id == tenant.id,
@@ -172,6 +195,11 @@ def sync_tenant(db, tenant: Tenant, days: int | None = None) -> int:
             # o Meta manda o mesmo número nos dois tipos: somar dobrava (taxa de carregamento de 178%)
             landing_page_views=_action(r, "landing_page_view") or _action(r, "omni_landing_page_view"),
             meta_results=_results(r),
+            meta_conversations=_action(r, "onsite_conversion.messaging_conversation_started_7d") if extra else 0,
+            video_3s=_action(r, "video_view") if extra else 0,
+            video_thruplay=_video(r, "video_thruplay_watched_actions") if extra else 0,
+            video_p100=_video(r, "video_p100_watched_actions") if extra else 0,
+            follows=_action(r, *FOLLOW_TYPES) if extra else 0,
         ))
     db.commit()
     try:

@@ -78,6 +78,12 @@ FEATURES = {
     "acesso_por_perfil": "🔐 Perfis de acesso: cada pessoa tem um perfil (doutora, comercial, comercial nova, comercial das mentoradas, "
                          "social media, agência) que limita no servidor o que abre e quais conversas, fichas, anotações, áudios e fotos "
                          "enxerga. Quem administra é o admin da agência, no painel Acessos",
+    "alerta_quebra_meta": "🚨 Alerta de diferença no Tráfego: compara as conversas iniciadas que o Meta conta com as pessoas que "
+                          "realmente chegaram no WhatsApp, por campanha e conjunto, e avisa quando passa do limite (padrão 20%). "
+                          "Só aparece no painel de Tráfego",
+    "criativos_hook_retencao": "🎬 Hook, retenção e seguidores por anúncio (no Tráfego e nos Criativos). Hook = vistas de 3 s ÷ "
+                               "impressões; retenção = quem viu até o fim (ou 15 s) ÷ vistas de 3 s; seguidores = os que o Meta "
+                               "atribui ao anúncio",
     "uazapi": "📱 WhatsApp pela UAZAPI (pago, cobrado por número conectado): na tela WhatsApp o admin pode passar cada "
               "número do Evolution pra UAZAPI (🔁 Passar pro UAZapi) e ler o QR code de novo; as conversas continuam as "
               "mesmas. Precisa da conta da UAZAPI configurada no servidor",
@@ -86,7 +92,7 @@ FEATURES = {
 GROUPS = [
     ("🧭 Funil e etapas", ["funil_manual", "visita_negociando", "agendamentos", "tarefa_pos_visita", "lead_frio", "sem_prazos", "tentativas_contato"]),
     ("📱 WhatsApp", ["uazapi"]),
-    ("🎯 Frentes e gatilhos", ["frentes", "mensagens_gatilho", "ficha_clinica", "acesso_por_perfil"]),
+    ("🎯 Frentes e gatilhos", ["frentes", "mensagens_gatilho", "ficha_clinica", "acesso_por_perfil", "alerta_quebra_meta", "criativos_hook_retencao"]),
     ("💬 Conversas e Inbox", ["interessados_negociando", "sem_popup_outro_vendedor", "transcrever_audios", "sem_espelhar_time_outro", "instagram_separado"]),
     ("👥 Vendedores", ["vendedor_ve_todos", "sem_passar_lead", "passar_troca_numero", "passar_so_na_ficha"]),
     ("🤖 Mensagens automáticas pro cliente", ["followup_automatico", "followup_so_24h", "mensagem_fora_horario"]),
@@ -158,7 +164,7 @@ def store_from_screen(tenant, checked) -> str:
 
 DEFAULTS_BY_SEGMENT = {
     "seminovos": ("pagamento_parcelado", "visita_negociando"),
-    "clinica": ("funil_manual", "lixeira_apaga", "frentes", "mensagens_gatilho", "ficha_clinica", "acesso_por_perfil"),
+    "clinica": ("funil_manual", "lixeira_apaga", "frentes", "mensagens_gatilho", "ficha_clinica", "acesso_por_perfil", "alerta_quebra_meta", "criativos_hook_retencao"),
     "agencia": ("funil_manual", "interessados_negociando", "lixeira_apaga", "sem_prazos", "tentativas_contato"),
 }
 

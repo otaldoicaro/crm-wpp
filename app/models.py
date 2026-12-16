@@ -650,6 +650,13 @@ class CampaignSpend(Base):
     link_clicks: Mapped[int] = mapped_column(Integer, default=0)
     landing_page_views: Mapped[int] = mapped_column(Integer, default=0)
     meta_results: Mapped[int] = mapped_column(Integer, default=0)
+    # conversas iniciadas no WhatsApp (separadas dos cadastros) e métricas de vídeo/seguidores por dia:
+    # só são buscadas pros clientes com os recursos alerta_quebra_meta / criativos_hook_retencao
+    meta_conversations: Mapped[int] = mapped_column(Integer, default=0)
+    video_3s: Mapped[int] = mapped_column(Integer, default=0)
+    video_thruplay: Mapped[int] = mapped_column(Integer, default=0)
+    video_p100: Mapped[int] = mapped_column(Integer, default=0)
+    follows: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=_now)
 
 

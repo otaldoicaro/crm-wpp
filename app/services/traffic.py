@@ -64,6 +64,7 @@ def _node(name: str, platform: str, key: str = "") -> dict:
         "name": name, "platform": PLATFORM_LABEL.get(platform, platform), "leads": 0, "qualified": 0, "opportunities": 0,
         "won": 0, "revenue": 0.0, "spend": 0.0, "impressions": 0, "clicks": 0, "reach": 0, "link_clicks": 0,
         "landing_page_views": 0, "meta_results": 0, "lp_link_clicks": 0, "page_leads": 0, "children": {},
+        "meta_conversations": 0, "video_3s": 0, "video_thruplay": 0, "video_p100": 0, "follows": 0,
     }
 
 
@@ -81,6 +82,9 @@ def _finish(node: dict) -> dict:
         node["page_leads"] = node["leads"]
     spend, leads, won = node["spend"], node["leads"], node["won"]
     impressions, link_clicks, lpv = node["impressions"], node["link_clicks"], node["landing_page_views"]
+    # vídeo (Meta): hook = vistas de 3 s ÷ impressões; retenção = ThruPlay ÷ vistas de 3 s
+    node["hook_rate"] = _ratio(node["video_3s"], impressions, 100)
+    node["retention"] = _ratio(node["video_thruplay"], node["video_3s"], 100)
     # mídia (Meta)
     node["cpm"] = _ratio(spend, impressions, 1000) if spend else None
     node["frequency"] = _ratio(impressions, node["reach"])  # média por dia (alcance somado dia a dia)
@@ -199,6 +203,8 @@ def build(db, tenant_id: str, leads: list, date_from, date_to, is_qualified, won
             func.sum(CampaignSpend.spend), func.sum(CampaignSpend.impressions), func.sum(CampaignSpend.clicks),
             func.sum(CampaignSpend.reach), func.sum(CampaignSpend.link_clicks),
             func.sum(CampaignSpend.landing_page_views), func.sum(CampaignSpend.meta_results),
+            func.sum(CampaignSpend.meta_conversations), func.sum(CampaignSpend.video_3s),
+            func.sum(CampaignSpend.video_thruplay), func.sum(CampaignSpend.video_p100), func.sum(CampaignSpend.follows),
         )
         .filter(CampaignSpend.tenant_id == tenant_id)
     )
@@ -207,7 +213,7 @@ def build(db, tenant_id: str, leads: list, date_from, date_to, is_qualified, won
     if date_to:
         spend_query = spend_query.filter(CampaignSpend.date <= date_to)
     has_spend = False
-    for platform, cid, cname, sid, sname, aid, aname, spend, impressions, clicks, reach, link_clicks, lpv, results in spend_query.group_by(
+    for platform, cid, cname, sid, sname, aid, aname, spend, impressions, clicks, reach, link_clicks, lpv, results, conv, v3, vtp, v100, follows in spend_query.group_by(
         CampaignSpend.platform, CampaignSpend.campaign_id, CampaignSpend.campaign, CampaignSpend.adset_id,
         CampaignSpend.adset, CampaignSpend.ad_id, CampaignSpend.ad,
     ):
@@ -229,11 +235,17 @@ def build(db, tenant_id: str, leads: list, date_from, date_to, is_qualified, won
             if lpv:  # só anúncio com página de destino entra na taxa de carregamento
                 node["lp_link_clicks"] += link_clicks or 0
             node["meta_results"] += results or 0
+            node["meta_conversations"] += conv or 0
+            node["video_3s"] += v3 or 0
+            node["video_thruplay"] += vtp or 0
+            node["video_p100"] += v100 or 0
+            node["follows"] += follows or 0
 
     total = _node("Total", "")
     for camp in campaigns.values():
         for key in ("leads", "qualified", "opportunities", "won", "revenue", "spend", "impressions", "clicks", "reach",
-                    "link_clicks", "landing_page_views", "meta_results", "lp_link_clicks"):
+                    "link_clicks", "landing_page_views", "meta_results", "lp_link_clicks", "meta_conversations", "video_3s",
+                    "video_thruplay", "video_p100", "follows"):
             total[key] += camp[key]
     result = [_finish(c) for c in campaigns.values()]
     total["page_leads"] = sum(c["page_leads"] for c in result)
@@ -243,7 +255,8 @@ def build(db, tenant_id: str, leads: list, date_from, date_to, is_qualified, won
 
 
 RAW_KEYS = ("leads", "qualified", "opportunities", "won", "revenue", "spend", "impressions", "clicks", "reach",
-            "link_clicks", "landing_page_views", "meta_results", "lp_link_clicks", "page_leads")
+            "link_clicks", "landing_page_views", "meta_results", "lp_link_clicks", "page_leads", "meta_conversations",
+            "video_3s", "video_thruplay", "video_p100", "follows")
 
 
 def by_name(campaigns: list, level: str) -> list:

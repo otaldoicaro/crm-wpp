@@ -1,0 +1,108 @@
+"""🚨 Alerta de diferença Meta x WhatsApp e 🎬 hook/retenção por anúncio (só pro CRM com os recursos)."""
+import datetime
+
+import pytest
+
+from app import db as dbmod
+from app.models import CampaignSpend, Lead, PipelineStage, UtmAttribution
+from app.services import meta_spend, quebra_meta
+from tests.conftest import make_tenant
+
+SUB, PASS = "trf", "Senha-Forte-12345"
+H = {"Host": f"{SUB}.localhost"}
+ADMIN = {"email": f"admin@{SUB}.test", "password": "Senha12345!"}
+
+
+def test_regra_do_limite():
+    assert quebra_meta.check(10, 10, 20) is None
+    assert quebra_meta.check(10, 8, 20) is None          # 20% exato não alerta
+    assert quebra_meta.check(10, 7, 20)["more"] == "Meta contou mais"
+    assert quebra_meta.check(4, 9, 20)["more"] == "WhatsApp tem mais"
+    assert quebra_meta.check(3, 1, 20) is None           # amostra pequena demais
+    assert quebra_meta.check(0, 0, 20) is None
+
+
+def test_leitura_dos_campos_de_video_e_seguidores():
+    row = {"video_thruplay_watched_actions": [{"action_type": "video_view", "value": "12"}],
+           "actions": [{"action_type": "video_view", "value": "40"}, {"action_type": "follow", "value": "3"},
+                       {"action_type": "instagram_profile_follow_v2", "value": "2"}]}
+    assert meta_spend._video(row, "video_thruplay_watched_actions") == 12
+    assert meta_spend._video(row, "video_p100_watched_actions") == 0
+    assert meta_spend._action(row, "video_view") == 40
+    assert meta_spend._action(row, *meta_spend.FOLLOW_TYPES) == 5
+
+
+@pytest.fixture(scope="module")
+def world(client):
+    tid = make_tenant(client, SUB)
+    s = dbmod.SessionLocal()
+    stage = s.query(PipelineStage).filter_by(tenant_id=tid, name="Novo").first()
+    day = datetime.date.today()
+    for ad, conv in (("ad1", 10), ("ad2", 10)):
+        s.add(CampaignSpend(tenant_id=tid, platform="meta", source="meta_api", date=day, campaign="Camp A", adset="Conj " + ad,
+                            ad="Anuncio " + ad, campaign_id="c1", adset_id="s" + ad, ad_id=ad, spend=50.0, impressions=1000,
+                            clicks=30, meta_conversations=conv, video_3s=300, video_thruplay=120, follows=4))
+    # ad1: 4 pessoas no WhatsApp (diferença de 60%); ad2: 10 pessoas (bate)
+    for ad, n in (("ad1", 4), ("ad2", 10)):
+        for i in range(n):
+            ld = Lead(tenant_id=tid, name=f"{ad}-{i}", phone=f"55000{ad}{i:03d}", stage_id=stage.id)
+            s.add(ld); s.flush()
+            s.add(UtmAttribution(lead_id=ld.id, ad_id=ad))
+    s.commit(); s.close()
+    return tid
+
+
+def login(client, email, password):
+    client.cookies.clear()
+    assert client.post("/login", data={"email": email, "password": password}, headers=H, follow_redirects=False).status_code == 302
+
+
+def test_painel_mostra_alerta_so_no_conjunto_que_diverge(client, world):
+    login(client, **ADMIN)
+    html = client.get("/dashboard?aba=trafego&date_range=30d", headers=H).text
+    assert "Diferença acima de 20%" in html
+    assert "Conj ad1" in html and html.count("Conjunto</td>") == 1   # só o conjunto do ad1
+    assert "Hook, retenção e seguidores" in html and "30,0%" in html and "40,0%" in html
+
+
+def test_limite_editavel_so_pelo_admin_e_limitado(client, world):
+    login(client, **ADMIN)
+    assert client.post("/dashboard/quebra-meta", headers=H, data={"limite": "80"}, follow_redirects=False).status_code == 302
+    assert "Diferença acima" not in client.get("/dashboard?aba=trafego&date_range=30d", headers=H).text  # 60% < 80%
+    client.post("/dashboard/quebra-meta", headers=H, data={"limite": "1"})  # abaixo do mínimo vira 5%
+    assert quebra_meta.limit(dbmod.SessionLocal(), world) == 5.0
+    client.post("/dashboard/quebra-meta", headers=H, data={"limite": ""})  # vazio volta ao padrão
+    assert quebra_meta.limit(dbmod.SessionLocal(), world) == 20.0
+
+
+def test_outros_perfis_nao_veem_nem_mudam_o_alerta(client, world):
+    login(client, **ADMIN)
+    for nm, key in (("c1", "comercial"), ("s1", "social"), ("d1", "dona")):
+        client.post("/acessos/novo", headers=H, data={"name": nm, "email": f"{nm}@{SUB}.test", "password": PASS, "perfil": key, "desde": "2026-12-01"})
+    for nm in ("c1", "s1", "d1"):
+        login(client, f"{nm}@{SUB}.test", PASS)
+        r = client.post("/dashboard/quebra-meta", headers=H, data={"limite": "50"}, follow_redirects=False)
+        assert r.status_code in (302, 303, 307, 403), nm
+        assert quebra_meta.limit(dbmod.SessionLocal(), world) == 20.0, nm
+    for nm in ("c1", "s1"):  # comercial e social não abrem a aba de tráfego
+        login(client, f"{nm}@{SUB}.test", PASS)
+        r = client.get("/dashboard?aba=trafego", headers=H, follow_redirects=False)
+        assert r.status_code != 200 or "Diferença" not in r.text
+    login(client, "s1@trf.test", PASS)  # social vê hook e retenção nos criativos, sem paciente
+    html = client.get("/dashboard?aba=criativos", headers=H).text
+    assert "Hook" in html and "Retenção" in html and "ad1-0" not in html and "Diferença" not in html
+
+
+def test_outro_cliente_sem_os_recursos_nao_muda(client):
+    client.cookies.clear()
+    make_tenant(client, "trf2", segment="agencia", theme="junta")
+    h2 = {"Host": "trf2.localhost"}
+    client.cookies.clear()
+    client.post("/login", data={"email": "admin@trf2.test", "password": "Senha12345!"}, headers=h2)
+    html = client.get("/dashboard?aba=trafego", headers=h2).text
+    assert "alerta-quebra" not in html and "hook-retencao" not in html
+    assert client.post("/dashboard/quebra-meta", headers=h2, data={"limite": "30"}, follow_redirects=False).status_code == 403
+    s = dbmod.SessionLocal()
+    from app.models import Tenant
+    assert meta_spend._wants_extra(s, s.query(Tenant).filter_by(subdomain="trf2").first()) is False
+    assert meta_spend._wants_extra(s, s.query(Tenant).filter_by(subdomain=SUB).first()) is True

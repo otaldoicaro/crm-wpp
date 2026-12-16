@@ -26,7 +26,7 @@ from app.models import StageTrigger, CampaignSpend, Conversation, ConversionEven
 from app import features, segments
 from app.services import teams, uazapi_client
 from app.services import mql_report
-from app.services import after_hours, autofollow, autostage, car_deal, channels, comments, deals, handover, invalid_contact, lead_profile, ficha_clinica, trash, notify, products, evolution_client, ownership, receipts, first_contact, followup, funnel, inbox_state, media_store, messaging, meta_spend, new_conversations, response_times, suggestions, traffic, triggers
+from app.services import after_hours, autofollow, autostage, car_deal, channels, comments, deals, handover, invalid_contact, lead_profile, ficha_clinica, trash, notify, products, evolution_client, ownership, receipts, first_contact, followup, funnel, inbox_state, media_store, messaging, meta_spend, quebra_meta, new_conversations, response_times, suggestions, traffic, triggers
 from app.services.conversions.dispatcher import dispatch_stage_conversion
 from app.routers.quick_replies import replies_for_js
 from app.services.people import removed_user_ids, team_members
@@ -1246,6 +1246,37 @@ async def save_kpi_goals(
 
     await run_in_threadpool(apply)
     return RedirectResponse(url="/dashboard?aba=trafego&salvo=1#metas", status_code=302)
+
+
+@router.post("/dashboard/quebra-meta")
+async def save_quebra_limit(
+    request: Request,
+    db: Session = Depends(get_db),
+    tenant: Tenant = Depends(current_tenant),
+    user: User = Depends(current_user_required),
+):
+    """🚨 Limite (%) do alerta de diferença Meta x WhatsApp. Só o admin da agência."""
+    from app.services import access, quebra_meta
+
+    if user.role != "admin" or access.profile_of(user) not in ("", "agencia") or not quebra_meta.enabled(tenant):
+        raise HTTPException(status_code=403)
+    raw = str((await request.form()).get("limite", "")).replace("%", "").strip()
+    try:
+        value = _parse_brl(raw)
+    except ValueError:
+        value = 0.0
+    value = min(max(value, 5.0), 90.0) if value else 0.0
+
+    def apply():
+        goal = db.query(KpiGoal).filter(KpiGoal.tenant_id == tenant.id, KpiGoal.metric == quebra_meta.METRIC).first()
+        if goal is None:
+            goal = KpiGoal(tenant_id=tenant.id, metric=quebra_meta.METRIC)
+            db.add(goal)
+        goal.target, goal.updated_by_user_id, goal.updated_at = value, user.id, datetime.datetime.utcnow()
+        db.commit()
+
+    await run_in_threadpool(apply)
+    return RedirectResponse(url="/dashboard?aba=trafego&salvo=1#alerta-quebra", status_code=302)
 
 
 SEARCH_LIMIT = 100
@@ -4036,6 +4067,10 @@ def dashboard_view(
             ) if aba == "clientes" else None,
             "aba": aba,
             "meta_accounts": tenant.meta_ad_accounts,
+            "quebra": ({"limit": quebra_meta.limit(db, tenant.id),
+                        "rows": quebra_meta.alerts(traffic_data, quebra_meta.limit(db, tenant.id))}
+                       if aba == "trafego" and traffic_data and quebra_meta.enabled(tenant) else None),
+            "hook_on": features.has(tenant, "criativos_hook_retencao"),
             "goals": {g.metric: g for g in db.query(KpiGoal).filter(KpiGoal.tenant_id == tenant.id)} if aba == "trafego" else {},
             "capi_events": db.query(ConversionEvent).filter(ConversionEvent.tenant_id == tenant.id, ConversionEvent.platform == "meta")
             .order_by(ConversionEvent.created_at.desc()).limit(12).all() if aba == "integracoes" and is_admin else [],
