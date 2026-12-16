@@ -379,13 +379,13 @@
 {% if aba == "trafego" and visao == "cliente" and simples %}
 <div class="section-title"><h3 style="margin:0">Visão geral do tráfego</h3></div>
 <div class="stat-grid">
-  <div class="stat-card"><div class="stat-num">{{ ("R$ {:,.2f}".format(simples.spend)).replace(",", "X").replace(".", ",").replace("X", ".") }}</div><div class="stat-label">Investido</div></div>
-  <div class="stat-card"><div class="stat-num">{{ simples.people }}</div><div class="stat-label">Pessoas que chegaram no WhatsApp</div></div>
-  <div class="stat-card"><div class="stat-num">{{ ("R$ {:,.2f}".format(simples.per_contact)).replace(",", "X").replace(".", ",").replace("X", ".") if simples.per_contact else "—" }}</div><div class="stat-label">Custo por contato</div></div>
-  <div class="stat-card"><div class="stat-num">{{ simples.won }}</div><div class="stat-label">Vendas</div></div>
+  <div class="stat-card"><div class="stat-num" style="font-size:1.6rem;font-weight:700;color:var(--ink,#321D0D)">{{ ("R$ {:,.2f}".format(simples.spend)).replace(",", "X").replace(".", ",").replace("X", ".") }}</div><div class="stat-label">Investido</div></div>
+  <div class="stat-card"><div class="stat-num" style="font-size:1.6rem;font-weight:700;color:var(--ink,#321D0D)">{{ simples.people }}</div><div class="stat-label">Pessoas que chegaram no WhatsApp</div></div>
+  <div class="stat-card"><div class="stat-num" style="font-size:1.6rem;font-weight:700;color:var(--ink,#321D0D)">{{ ("R$ {:,.2f}".format(simples.per_contact)).replace(",", "X").replace(".", ",").replace("X", ".") if simples.per_contact else "—" }}</div><div class="stat-label">Custo por contato</div></div>
+  <div class="stat-card"><div class="stat-num" style="font-size:1.6rem;font-weight:700;color:var(--ink,#321D0D)">{{ simples.won }}</div><div class="stat-label">Vendas</div></div>
 </div>
 <div class="section-title"><h3 style="margin:0">O que cada frente trouxe</h3></div>
-<div class="stat-grid">
+<div class="stat-grid" style="align-items:stretch">
   {% for f in simples.fronts %}
   <div class="card"><b>{{ f.front }}</b>
     <div class="muted" style="font-size:.8rem">{{ f.campaigns }} campanha(s) no período</div>
