@@ -1,0 +1,34 @@
+# Ortoclinic — clínica odontológica
+
+- **Identificador:** `ortoclinic` · **Ramo:** `odontologia` (copiado de `clinica`) · **Tema:** `ortoclinic` (azul forte `#1E4FD8`, azul-marinho `#12267A` do logo, dourado; Poppins)
+- **Modelo:** CRM + dashboard da Dra. Danielle (`dra-danielle-nunes.md`), com frentes, rótulos e etapas de dentista.
+- **Como vende:** venda consultiva pelo WhatsApp Business. Anúncios do Meta e Instagram.
+- **Acesso:** só o admin da agência por enquanto (perfis podem ser criados depois em 🔐 Acessos). O perfil "dono(a)" aparece como **Dono(a)**; "comercial das mentoradas" não existe aqui.
+- **Domínio:** ainda não definido; começar com o endereço provisório (sslip).
+
+## Frentes (editáveis em ⚙ Configurações → Funil e prazos → Ficha do lead)
+Avaliação Inicial · Implantes · Aparelho ortodôntico · Limpeza · Extração · Lentes · Clareamento · Outros procedimentos.
+A campanha é ligada à frente pelo nome (implante, aparelho/ortodont/alinhador, limpeza, extração/siso, lente/faceta, clareamento, avaliação);
+sem palavra clara, o painel de Tráfego pergunta. O nome "Ortoclinic" na campanha não define frente.
+
+## Funil
+Novo → Em contato → Qualificado (MQL) → **Avaliação agendada (SQL)** → **Fechada (venda)** · Perdida. Sem Negociação.
+Mensagens-gatilho cadastráveis em ⚙ Configurações (sinal/valor da avaliação → Avaliação agendada; confirmação → Fechada).
+Motivos de perda: ver `app/segments.py`, ramo `odontologia`.
+
+## Ficha do lead
+Procedimentos (padrão, o admin edita): avaliação inicial, implante, aparelho fixo, aparelho estético/alinhador, limpeza, extração, lente de porcelana, lente de resina, clareamento, outro.
+Objeções: preço, quer pensar, medo de dentista, distância, sem horário, quer parcelar/convênio. Sem campos de mentoria.
+
+## Recursos ligados (só neste cliente)
+`frentes`, `mensagens_gatilho`, `ficha_clinica`, `acesso_por_perfil`, `alerta_quebra_meta`, `criativos_hook_retencao`, `menu_lateral`, `instagram_perfil` (padrão do ramo `odontologia`).
+
+## Pendências (a combinar com o cliente)
+- Confirmar: o que conta como venda (avaliação com sinal? avaliação gratuita ou paga? tratamento fechado?). Foi assumido "avaliação agendada com sinal pago".
+- Confirmar lista de frentes, procedimentos, objeções e motivos de perda; azul exato da marca.
+- Domínio, e-mail do admin (senha digitada no terminal do servidor), WhatsApp único ou por pessoa, horário das mensagens automáticas (começam desligadas).
+- Token do Meta com `instagram_basic` e `instagram_manage_insights` (Instagram nunca rodou com conta real no modelo).
+- Ícone: foi feito a partir do "O" do logo; trocar se a clínica tiver arquivo próprio.
+
+## Histórico
+- 2026-12-16: tema, ramo e frentes configuráveis criados (código pronto; falta publicar e criar o cliente no servidor).

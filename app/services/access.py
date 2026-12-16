@@ -35,6 +35,22 @@ PROFILES = {
     "comercial_mentoria": "Comercial das mentoradas (só a frente Mentoria)",
     "social": "Social media (criativos e Instagram)",
 }
+
+
+def profiles_for(tenant) -> dict:
+    """Perfis que este cliente usa, com o nome do dono(a) do ramo (ex: "Doutora" na harmonização, "Dono(a)" na odontologia).
+    "Comercial das mentoradas" só existe onde há frente de mentoria."""
+    from app import segments
+    from app.services import ficha_clinica
+
+    seg = segments.segment_for(tenant)
+    out = dict(PROFILES)
+    out["dona"] = f"{seg.get('owner_label', 'Doutora')} (vê tudo, só leitura)"
+    if not ficha_clinica.mentoria(tenant):
+        out.pop("comercial_mentoria", None)
+    return out
+
+
 RESTRICTED = ("comercial", "comercial_nova", "comercial_mentoria", "social")
 MENTORIA = "Mentoria"
 
@@ -85,7 +101,10 @@ def scope_for(user) -> Optional[Scope]:
     if profile == "social":
         return Scope(nothing=True)
     if profile == "comercial_mentoria":
-        return Scope(front=MENTORIA)
+        from app.services import ficha_clinica
+
+        front = ficha_clinica.mentoria(getattr(user, "tenant", None))
+        return Scope(front=front) if front else Scope(nothing=True)  # sem frente de mentoria: nunca "tudo"
     if profile == "comercial_nova":
         # sem data cadastrada = nada liberado (nunca "tudo" por esquecimento)
         return Scope(since=user.access_from) if user.access_from else Scope(nothing=True)

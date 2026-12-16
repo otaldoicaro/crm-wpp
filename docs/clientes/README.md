@@ -8,6 +8,7 @@ Um arquivo por cliente. **Leia o do cliente da conversa antes de mexer em qualqu
 | Conexão Seminovos | [conexao.md](conexao.md) | `conexao` | `seminovos` | `conexao` |
 | Agência Junta | [junta.md](junta.md) | `junta` | `agencia` | `junta` |
 | Dra. Danielle Nunes | [dra-danielle-nunes.md](dra-danielle-nunes.md) | `dra-danielle-nunes` | `clinica` | `clinica` |
+| Ortoclinic | [ortoclinic.md](ortoclinic.md) | `ortoclinic` | `odontologia` | `ortoclinic` |
 
 **Cliente novo?** Siga [NOVO_CLIENTE.md](NOVO_CLIENTE.md): o Claude entrevista a pessoa antes de mexer no código.
 

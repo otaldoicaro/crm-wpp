@@ -4,6 +4,7 @@
   {% if request.query_params.get("ficha") %}<p class="capi-msg">✅ Salvo.</p>{% endif %}
   <p class="muted">Uma opção por linha. Adicione ou tire à vontade: o que já foi salvo nos leads continua aparecendo, mesmo se a opção sair da lista.</p>
   <form method="post" action="/configuracoes/ficha">
+    {% if segment_for(tenant).fronts_editable %}<label>Frentes (serviços): aparecem como filtro no funil e no Tráfego, e a campanha é ligada a uma delas<textarea name="frentes" rows="8">{{ ficha_frentes|join("\n") }}</textarea></label>{% endif %}
     <div class="ficha-grid">
       <label>Procedimentos<textarea name="procedimentos" rows="8">{{ ficha_opts.procedimentos|join("\n") }}</textarea></label>
       <label>Objeções<textarea name="objecoes" rows="8">{{ ficha_opts.objecoes|join("\n") }}</textarea></label>

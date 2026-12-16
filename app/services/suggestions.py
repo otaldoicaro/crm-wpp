@@ -187,7 +187,7 @@ RULES_AGENCIA = [
 
 # por ramo: frases e se dados do carro (placa, modelo + ano, chassi) contam como qualificado
 RULES_BY_SEGMENT = {"autopecas": (RULES_AUTOPECAS, True), "seminovos": (RULES_SEMINOVOS, False),
-                    "agencia": (RULES_AGENCIA, False), "clinica": ((), False)}  # clínica: sem frases; a venda vem das mensagens-gatilho
+                    "agencia": (RULES_AGENCIA, False), "clinica": ((), False), "odontologia": ((), False)}  # clínica: sem frases; a venda vem das mensagens-gatilho
 RULES = RULES_AUTOPECAS  # nome antigo
 
 

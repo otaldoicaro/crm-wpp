@@ -485,8 +485,8 @@ def lead_detail(
             "profile": lead_profile.load(lead),
             "lead_origin": lead_profile.origin(lead, lead_profile.config(tenant)),
             "contract_total": lead_profile.contract_total(lead_profile.load(lead)),
-            "ficha_cl": {"p": ficha_clinica.load(lead), "opts": ficha_clinica.options(tenant), "frentes": ficha_clinica.FRENTES,
-                         "mentoria": ficha_clinica.MENTORIA, "hide_notes": _since_scope(user)}
+            "ficha_cl": {"p": ficha_clinica.load(lead), "opts": ficha_clinica.options(tenant), "frentes": ficha_clinica.fronts(tenant),
+                         "mentoria": ficha_clinica.mentoria(tenant), "hide_notes": _since_scope(user)}
             if features.has(tenant, "ficha_clinica") and not lead.is_group else None,
         },
     )
@@ -879,6 +879,7 @@ def settings_page(
                                                                WhatsAppNumber.dispatch.is_(True)).first() is not None,
             "stages": funnel._stages(db, tenant.id),
             "ficha_opts": ficha_clinica.options(tenant) if features.has(tenant, "ficha_clinica") else None,
+            "ficha_frentes": ficha_clinica.fronts(tenant),
             "triggers": db.query(StageTrigger).filter(StageTrigger.tenant_id == tenant.id).order_by(StageTrigger.created_at).all()
             if features.has(tenant, "mensagens_gatilho") else [],
             "hello_default": first_contact.default_text(tenant).replace("{empresa}", tenant.name),
@@ -1272,7 +1273,7 @@ def _frente_campanhas(tenant: Tenant, tree: dict) -> list:
         if name.startswith("("):
             continue
         norm = ficha_clinica._norm(name)
-        guessed = ficha_clinica.guess(name)
+        guessed = ficha_clinica.guess(name, tenant)
         state = "confirmada" if norm in confirmed else ("detectada" if guessed else "pendente")
         rows.append({"name": name, "front": confirmed.get(norm) or guessed, "state": state, "leads": camp["leads"]})
     return sorted(rows, key=lambda r: (r["state"] != "pendente", -r["leads"]))
@@ -1297,7 +1298,7 @@ async def save_campaign_fronts(
         t = db.get(Tenant, tenant.id)
         for name, front in zip(names[:300], fronts[:300]):
             name = str(name)[:160]
-            if not name or str(front) not in ficha_clinica.FRENTES:
+            if not name or str(front) not in ficha_clinica.fronts(t):
                 continue
             ficha_clinica.set_campaign_front(t, name, str(front))
             norm = ficha_clinica._norm(name)
@@ -3836,7 +3837,7 @@ def dashboard_view(
     visao_sel = ""
     if frentes_on and aba == "trafego":
         visao_sel = "cliente" if _acc.profile_of(user) == "dona" else (visao if visao in ("cliente", "trafego") else "trafego")
-    frente = frente if frentes_on and frente in ficha_clinica.FRENTES else ""
+    frente = frente if frentes_on and frente in ficha_clinica.fronts(tenant) else ""
     if frente:  # 🎯 filtro por frente (clínica): vale pro Comercial e pro Tráfego
         all_period_leads = [lead for lead in all_period_leads if lead.front == frente]
     leads = [lead for lead in all_period_leads if lead.assigned_user_id == seller] if seller else all_period_leads
@@ -4149,7 +4150,7 @@ def dashboard_view(
             "hook_on": features.has(tenant, "criativos_hook_retencao") and visao_sel != "cliente",
             "visao": visao_sel,
             "simples": visao_cliente.build(tenant, traffic_data) if visao_sel == "cliente" and traffic_data else None,
-            "frentes_on": frentes_on, "frente": frente, "frentes": ficha_clinica.FRENTES,
+            "frentes_on": frentes_on, "frente": frente, "frentes": ficha_clinica.fronts(tenant),
             "frente_camp": _frente_campanhas(tenant, traffic_data) if frentes_on and aba == "trafego" and visao_sel != "cliente" and traffic_data else None,
             "goals": {g.metric: g for g in db.query(KpiGoal).filter(KpiGoal.tenant_id == tenant.id)} if aba == "trafego" else {},
             "capi_events": db.query(ConversionEvent).filter(ConversionEvent.tenant_id == tenant.id, ConversionEvent.platform == "meta")

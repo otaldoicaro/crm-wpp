@@ -171,6 +171,7 @@ def store_from_screen(tenant, checked) -> str:
 DEFAULTS_BY_SEGMENT = {
     "seminovos": ("pagamento_parcelado", "visita_negociando"),
     "clinica": ("funil_manual", "lixeira_apaga", "frentes", "mensagens_gatilho", "ficha_clinica", "acesso_por_perfil", "alerta_quebra_meta", "criativos_hook_retencao", "menu_lateral", "instagram_perfil"),
+    "odontologia": ("funil_manual", "lixeira_apaga", "frentes", "mensagens_gatilho", "ficha_clinica", "acesso_por_perfil", "alerta_quebra_meta", "criativos_hook_retencao", "menu_lateral", "instagram_perfil"),
     "agencia": ("funil_manual", "interessados_negociando", "lixeira_apaga", "sem_prazos", "tentativas_contato"),
 }
 

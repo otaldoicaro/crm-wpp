@@ -26,10 +26,10 @@
       <label>Valor do tratamento (R$)<input type="text" inputmode="decimal" name="valor_tratamento" value="{{ p.valor_tratamento|brl if p.valor_tratamento is not none else '' }}" placeholder="0,00"></label>
       <label>Da chegada ao fechamento<input type="text" value="{% if lead.closed_at and lead.stage and lead.stage.is_won %}{{ ((lead.closed_at - lead.created_at).days) }} dia(s){% else %}ainda não fechou{% endif %}" disabled></label>
     </div>
-    <div class="ficha-grid" id="fichaMentoria" {% if lead.front != ficha_cl.mentoria %}hidden{% endif %}>
+    {% if ficha_cl.mentoria %}<div class="ficha-grid" id="fichaMentoria" {% if lead.front != ficha_cl.mentoria %}hidden{% endif %}>
       <label>Profissão<input type="text" name="profissao" value="{{ p.profissao or '' }}" maxlength="80"></label>
       <label>Valor da mentoria (R$)<input type="text" inputmode="decimal" name="valor_mentoria" value="{{ p.valor_mentoria|brl if p.valor_mentoria is not none else '' }}" placeholder="0,00"></label>
-    </div>
+    </div>{% endif %}
     {% if not ficha_cl.hide_notes %}<h4>Anotação</h4>
     <textarea name="notas" rows="4" placeholder="Próximo passo, preferência de horário…">{{ p.notas or "" }}</textarea>{% else %}<p class="muted">As anotações antigas da ficha ficam só pra quem tem acesso ao histórico completo. Use os comentários abaixo.</p>{% endif %}
     {% if not user.read_only %}<button class="btn" type="submit" style="margin-top:14px">Salvar ficha</button>{% endif %}
@@ -47,9 +47,9 @@
     form.addEventListener("change", function () { clearTimeout(t); t = setTimeout(save, 400); });
     form.addEventListener("focusout", function (e) { if (e.target.matches("input[type=text], textarea")) { clearTimeout(t); t = setTimeout(save, 400); } });
   })();
-  (function () {  // campos da mentoria só aparecem na frente Mentoria
+  {% if ficha_cl.mentoria %}(function () {  // campos da mentoria só aparecem na frente Mentoria
     var sel = document.getElementById("fichaFrente"), box = document.getElementById("fichaMentoria");
     if (sel && box) sel.addEventListener("change", function () { box.hidden = sel.value !== {{ ficha_cl.mentoria|tojson }}; });
-  })();
+  })();{% endif %}
   </script>
 </div>

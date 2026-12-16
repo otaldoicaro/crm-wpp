@@ -9,7 +9,7 @@ from app.services import ficha_clinica
 def build(tenant, tree: dict) -> dict:
     total = tree["total"]
     fronts = {f: {"front": f, "spend": 0.0, "contacts": 0, "people": 0, "follows": 0, "campaigns": 0}
-              for f in ficha_clinica.FRENTES}
+              for f in ficha_clinica.fronts(tenant)}
     fronts[""] = {"front": "Sem frente definida", "spend": 0.0, "contacts": 0, "people": 0, "follows": 0, "campaigns": 0}
     for camp in tree["campaigns"]:
         row = fronts[ficha_clinica.campaign_front(tenant, camp["name"]) or ""]

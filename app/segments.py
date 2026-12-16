@@ -236,6 +236,16 @@ SEGMENTS = {
     "clinica": {
         "top_sold": False,
         "store": "clínica",
+        # 🎯 frentes e rótulos (recurso "frentes"/"ficha_clinica"/"acesso_por_perfil"); ver services/ficha_clinica.py
+        "fronts": ["Paciente particular", "Paciente modelo", "Mentoria"],
+        "front_keywords": {"Mentoria": ("mentor",), "Paciente modelo": ("modelo",), "Paciente particular": ("particular",)},
+        "mentoria_front": "Mentoria",  # frente com profissão e valor da mentoria na ficha (e perfil "comercial das mentoradas")
+        "owner_label": "Doutora",
+        "fronts_editable": False,
+        "ficha_defaults": {
+            "procedimentos": ["Full Face", "Preenchimento", "Bioestimulador", "Toxina", "Outro"],
+            "objecoes": ["Preço", "Quer pensar", "Distância", "Medo", "Sem horário"],
+        },
         "form_items": False,
         "label": "Clínica de harmonização facial",
         "loss_reasons": [
@@ -287,6 +297,66 @@ SEGMENTS = {
         "agenda_reminder_text": "Oi {nome}! Passando pra lembrar da sua consulta hoje às {hora}. Até já! 😉",
     },
 }
+
+# clínica odontológica (venda consultiva pelo WhatsApp). Parte do ramo "clinica" e troca o que é de dentista:
+# frentes (serviços), motivos de perda, etapas (sem Negociação), textos e rótulos genéricos (sem Mentoria).
+SEGMENTS["odontologia"] = {
+    **SEGMENTS["clinica"],
+    "label": "Clínica odontológica",
+    "fronts": ["Avaliação Inicial", "Implantes", "Aparelho ortodôntico", "Limpeza", "Extração", "Lentes",
+               "Clareamento", "Outros procedimentos"],
+    "front_keywords": {
+        "Avaliação Inicial": ("avaliacao",),
+        "Implantes": ("implante",),
+        "Aparelho ortodôntico": ("aparelho", "ortodont", "alinhador", "invisalign"),
+        "Limpeza": ("limpeza",),
+        "Extração": ("extracao", "siso"),
+        "Lentes": ("lente", "faceta"),
+        "Clareamento": ("clareamento",),
+    },
+    "mentoria_front": "",
+    "owner_label": "Dono(a)",
+    "fronts_editable": True,
+    "ficha_defaults": {
+        "procedimentos": ["Avaliação inicial", "Implante", "Aparelho fixo", "Aparelho estético / alinhador", "Limpeza",
+                          "Extração", "Lente de porcelana", "Lente de resina", "Clareamento", "Outro"],
+        "objecoes": ["Preço", "Quer pensar", "Medo de dentista", "Distância", "Sem horário", "Quer parcelar / convênio"],
+    },
+    "loss_reasons": [
+        "Preço / sem condição agora",
+        "Vai pensar",
+        "Foi para outra clínica",
+        "Fora do perfil / região",
+        "Desistiu / só pesquisando",
+        "Não compareceu",
+        REFUND_REASON,
+        NO_REPLY_REASON,
+        NEVER_REPLIED_REASON,
+        INVALID_REASON,
+        "Outro",
+    ],
+    "loss_placeholder": "Ex: gostou, mas só consegue fechar no mês que vem",
+    "sale_kind": "avaliação agendada com sinal pago (ou tratamento fechado)",
+    "form_summary": "ver o procedimento que procura",
+    "first_message": "Olá{nome}! Tudo bem? Aqui é {vendedor}, da {empresa}. Me conta qual tratamento você "
+                     "procura que eu já te ajudo 😊",
+    "auto_hello_text": "Olá, {nome}! Tudo bem? Aqui é {vendedor}, da {empresa}. Me conta qual tratamento você "
+                       "procura que eu já te ajudo 😊",
+    "stages": [
+        ("Novo", "", False, False),
+        ("Em contato", "", False, False),
+        ("Qualificado", "Qualified", False, False),
+        ("Avaliação agendada", "", False, False),
+        ("Fechada", "Purchase", True, False),
+        ("Perdida", "", False, True),
+    ],
+    "autofu_text1": "Oi! Passando pra saber se ainda faz sentido a gente conversar sobre o seu tratamento. 😊\n\n"
+                    "Se quiser agendar a avaliação ou tiver alguma dúvida, me chama aqui.",
+    "agenda_confirm_text": "{nome}, sua avaliação está agendada! 📅 {data} às {hora}\n"
+                           "Qualquer imprevisto, é só me avisar por aqui 😉",
+    "agenda_reminder_text": "Oi {nome}! Passando pra lembrar da sua avaliação hoje às {hora}. Até já! 😉",
+}
+
 DEFAULT_SEGMENT = "autopecas"
 
 

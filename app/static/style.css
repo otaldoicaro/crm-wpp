@@ -1374,21 +1374,34 @@ a.mql-chip:hover { border-color: var(--y); }
 [data-tema="clinica"] .topbar .role-badge.admin { color: var(--ink); background: var(--y); }
 [data-tema="clinica"] .topbar .btn.ghost { background: var(--panel-3); }
 
-/* 🧭 menu lateral (recurso "menu_lateral") */
+/* Ortoclinic (tema "ortoclinic"): topo, menu lateral e login azul-marinho (o logo tem letras douradas e brancas) */
+[data-tema="ortoclinic"] .topbar .logo-img { height: 40px; }
+[data-tema="ortoclinic"] .logo-texto { color: #fff; }
+[data-tema="ortoclinic"] .login-card { background: #12267A; border-color: #12267A; color: #fff; }
+[data-tema="ortoclinic"] .login-card label { color: rgba(255, 255, 255, .8); }
+[data-tema="ortoclinic"] .login-card .logo-img { height: auto; width: 100%; margin-bottom: 22px; }
+[data-tema="ortoclinic"] .login-card h1, [data-tema="ortoclinic"] .login-card h2, [data-tema="ortoclinic"] .login-card .muted { color: #fff; }
+[data-tema="ortoclinic"] .login-card a { color: #D9B04A; text-decoration-color: #D9B04A; }
+[data-tema="ortoclinic"] .side-logo { padding: 6px 4px; }
+[data-tema="ortoclinic"] .side-logo img, [data-tema="ortoclinic"] .side-logo .logo-img { max-height: 64px; }
+[data-tema="ortoclinic"] input[type=checkbox], [data-tema="ortoclinic"] input[type=radio] { accent-color: var(--y); }
+[data-tema="ortoclinic"] .tray-remove { background: #12267A; }
+
+/* 🧭 menu lateral (recurso "menu_lateral"): cores das variáveis --side-* do tema (padrão = grafite e laranja) */
 body.with-side { display: grid; grid-template-columns: 236px minmax(0, 1fr); align-items: start; min-height: 100vh; }
 body.with-side > main { min-width: 0; }
-.side { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: #3A3F43; color: #F2EDE4; display: flex; flex-direction: column; padding: 18px 12px; gap: 6px; }
-.side-logo { display: block; margin: 0 0 12px; padding: 8px 10px; background: #F2EDE4; border-radius: 12px; text-decoration: none; }
+.side { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--side-bg, #3A3F43); color: var(--side-text-strong, #F2EDE4); display: flex; flex-direction: column; padding: 18px 12px; gap: 6px; }
+.side-logo { display: block; margin: 0 0 12px; padding: 8px 10px; background: var(--side-logo-bg, #F2EDE4); border-radius: 12px; text-decoration: none; }
 .side-logo img, .side-logo .logo-img { display: block; max-width: 100%; height: auto; max-height: 40px; margin: 0 auto; }
 .side-nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
-.side-nav a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; color: #E6DFD3; text-decoration: none; font-weight: 500; font-size: .92rem; }
+.side-nav a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; color: var(--side-text, #E6DFD3); text-decoration: none; font-weight: 500; font-size: .92rem; }
 .side-nav a .ico { width: 1.3em; text-align: center; opacity: .85; }
 .side-nav a:hover { background: rgba(255, 255, 255, .08); }
-.side-nav a.active { background: #4A5055; color: #fff; box-shadow: inset 3px 0 0 #F27A2A; }
+.side-nav a.active { background: var(--side-active-bg, #4A5055); color: var(--side-active-text, #fff); box-shadow: inset 3px 0 0 var(--side-accent, #F27A2A); }
 .side-nav .nav-badge { margin-left: auto; }
 .side-sep { height: 1px; background: rgba(255, 255, 255, .12); margin: 8px 6px; }
 .side-user { border-top: 1px solid rgba(255, 255, 255, .12); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
-.side-user a { color: #F2EDE4; text-decoration: none; display: flex; flex-direction: column; font-size: .88rem; padding: 4px 8px; }
+.side-user a { color: var(--side-text-strong, #F2EDE4); text-decoration: none; display: flex; flex-direction: column; font-size: .88rem; padding: 4px 8px; }
 .side-user small { opacity: .65; }
 .side-user .btn { width: 100%; }
 html.embedded .side { display: none; }
@@ -1403,13 +1416,13 @@ html.embedded body.with-side { display: block; }
 /* filtros rápidos e gaveta do lead (recurso "menu_lateral") */
 .quick-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
 .chip { padding: 7px 14px; border-radius: 999px; background: #FAF7F2; color: var(--text, #3A3F43); text-decoration: none; font-size: .86rem; font-weight: 500; border: 1px solid rgba(0,0,0,.06); }
-.chip:hover { border-color: #F27A2A; }
-.chip.on { background: #3A3F43; color: #fff; border-color: #3A3F43; }
+.chip:hover { border-color: var(--side-accent, #F27A2A); }
+.chip.on { background: var(--side-bg, #3A3F43); color: #fff; border-color: var(--side-bg, #3A3F43); }
 .card-ficha { font-size: .82rem; margin: 4px 0; }
 .pub { font-size: .68rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 4px; }
 .pub-frio { background: #DCE9F2; color: #25506E; }
 .pub-quente { background: #FBDCC4; color: #8A3B07; }
-.lead-card.sel { outline: 2px solid #F27A2A; }
+.lead-card.sel { outline: 2px solid var(--side-accent, #F27A2A); }
 .lead-card { cursor: pointer; }
 .drawer-back { position: fixed; inset: 0; background: rgba(50, 29, 13, .25); z-index: 40; }
 .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100vw); background: #FAF7F2; z-index: 41; display: flex; flex-direction: column; box-shadow: -8px 0 30px rgba(0,0,0,.18); }
@@ -1424,8 +1437,8 @@ html.embedded body.with-side { display: block; }
 .chip-opt { display: inline-block; margin: 0 6px 6px 0; cursor: pointer; }
 .chip-opt input { position: absolute; opacity: 0; pointer-events: none; }
 .chip-opt span { display: inline-block; padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(0,0,0,.14); background: #FAF7F2; font-size: .88rem; }
-.chip-opt input:checked + span { background: #3A3F43; color: #fff; border-color: #3A3F43; }
-.chip-opt input:focus-visible + span { outline: 2px solid #F27A2A; }
+.chip-opt input:checked + span { background: var(--side-bg, #3A3F43); color: #fff; border-color: var(--side-bg, #3A3F43); }
+.chip-opt input:focus-visible + span { outline: 2px solid var(--side-accent, #F27A2A); }
 .origem-box { background: #F2EDE4; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; font-size: .86rem; }
 .origem-box dl { display: grid; grid-template-columns: 90px 1fr; gap: 4px 10px; margin: 8px 0 0; }
 .origem-box dt { opacity: .65; } .origem-box dd { margin: 0; font-weight: 600; word-break: break-word; }

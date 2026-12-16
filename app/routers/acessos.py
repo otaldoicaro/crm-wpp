@@ -8,12 +8,12 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
-from app import features
+from app import features, segments
 from app.auth import hash_password
 from app.db import get_db
 from app.deps import current_tenant, current_user_required
 from app.models import Tenant, User
-from app.services import access
+from app.services import access, ficha_clinica
 from app.templating import templates
 from app.timeutil import local_to_utc, to_local
 
@@ -39,9 +39,9 @@ def _date(value: str):
     return local_to_utc(day)
 
 
-def _apply_profile(person: User, profile: str, since: str) -> str:
+def _apply_profile(person: User, profile: str, since: str, tenant=None) -> str:
     """Grava perfil, data e o que o perfil exige (só-leitura da doutora). Devolve o erro, ou ""."""
-    if profile not in access.PROFILES:
+    if profile not in (access.profiles_for(tenant) if tenant is not None else access.PROFILES):
         return "Escolha um perfil."
     person.access_profile = profile
     person.role = "admin"  # ver nota em services/access.py: a trava é a lista de rotas + o filtro de dados
@@ -66,7 +66,8 @@ def acessos_page(request: Request, db: Session = Depends(get_db), tenant: Tenant
     people = (db.query(User).filter(User.tenant_id == tenant.id, User.removed_at.is_(None), User.pending_approval.is_(False))
               .order_by(User.name).all())
     return templates.TemplateResponse(request, "acessos.html", {
-        "tenant": tenant, "user": user, "active_nav": "acessos", "people": people, "profiles": access.PROFILES,
+        "tenant": tenant, "user": user, "active_nav": "acessos", "people": people, "profiles": access.profiles_for(tenant),
+        "owner_label": segments.segment_for(tenant).get("owner_label", "Doutora"), "has_mentoria": bool(ficha_clinica.mentoria(tenant)),
         "since_of": lambda p: to_local(p.access_from).strftime("%Y-%m-%d") if p.access_from else "",
         "msg": request.query_params.get("msg", ""), "min_password": MIN_PASSWORD})
 
@@ -84,7 +85,7 @@ def novo(name: str = Form(...), email: str = Form(...), password: str = Form(...
         return _back("⚠️ Já existe uma pessoa com esse e-mail.")
     person = User(tenant_id=tenant.id, name=name.strip()[:120] or email, email=email, password_hash=hash_password(password),
                   is_active=True, accepting_leads=False)
-    error = _apply_profile(person, perfil, desde)
+    error = _apply_profile(person, perfil, desde, tenant)
     if error:
         return _back("⚠️ " + error)
     db.add(person)
@@ -106,7 +107,7 @@ def salvar(person_id: str, perfil: str = Form(...), desde: str = Form(""), ativo
         if not EMAIL_RE.match(email) or db.query(User.id).filter(User.tenant_id == tenant.id, User.email == email, User.id != person.id).first():
             return _back("⚠️ E-mail inválido ou já usado.")
         person.email = email
-    error = _apply_profile(person, perfil, desde)
+    error = _apply_profile(person, perfil, desde, tenant)
     if error:
         db.rollback()
         return _back("⚠️ " + error)

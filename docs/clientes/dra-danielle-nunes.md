@@ -64,4 +64,5 @@ Quem vê: agência, doutora e social media. O funil esconde a coluna "Lead sem c
 - Confirmar dias das mensagens automáticas e horário comercial delas.
 
 ## Histórico
+- 2026-12-16: as frentes, os nomes dos perfis e as cores do menu lateral passaram a vir do ramo/tema (pra replicar o modelo na Ortoclinic). Nada muda pra ela: mesmas frentes, "Doutora", grafite e laranja.
 - Fases 1 a 3 prontas no código (ramo, tema, gatilhos, ficha, acessos, tráfego, frente por campanha); falta publicar.
