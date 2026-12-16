@@ -86,9 +86,9 @@
 {% if is_admin and not (own_traffic and aba == "trafego") %}
 <nav class="dash-tabs">
   {% for key, label in ((("comercial", "📊 Comercial"), ("criativos", "🎨 Criativos"), ("clientes", "🔁 Clientes")) if own_traffic else (("comercial", "📊 Comercial"), ("trafego", "📣 Tráfego"), ("criativos", "🎨 Criativos"), ("clientes", "🔁 Clientes"))) %}
-  <a class="dash-tab {{ 'on' if aba == key }}" href="/dashboard?aba={{ key }}&{{ tab_qs }}">{{ label }}</a>
+  {% if can_open(user, "/dashboard", key) %}<a class="dash-tab {{ 'on' if aba == key }}" href="/dashboard?aba={{ key }}&{{ tab_qs }}">{{ label }}</a>{% endif %}
   {% endfor %}
-  {% if has_feature(tenant, "dash_mql") and segment_for(tenant).get("lead_profile") %}<a class="dash-tab {{ 'on' if aba == 'mql' }}" href="/dashboard?aba=mql&{{ tab_qs }}">🎯 MQL</a>{% endif %}
+  {% if has_feature(tenant, "dash_mql") and segment_for(tenant).get("lead_profile") and can_open(user, "/dashboard", "mql") %}<a class="dash-tab {{ 'on' if aba == 'mql' }}" href="/dashboard?aba=mql&{{ tab_qs }}">🎯 MQL</a>{% endif %}
   {% if has_feature(tenant, "auditoria_no_dashboard") and not user.read_only %}<a class="dash-tab" href="/auditoria" title="Quando cada lead entrou e cada contato que ele recebeu">🔎 Auditoria</a>{% endif %}
 </nav>
 {% endif %}

@@ -9,7 +9,7 @@
 
 Perfis (User.access_profile; vazio = o jeito antigo do CRM, sem restrição extra):
   agencia            admin com tudo, inclusive tráfego e este painel
-  dona               vê tudo (só leitura), menos o que dá poder de mudar acesso (QR, equipe, configurações)
+  dona               vê tudo do comercial (só leitura), menos tráfego e o que dá poder de mudar acesso (QR, equipe, configurações)
   comercial          conversas, funil, agenda
   comercial_nova     idem, mas só o que aconteceu a partir de User.access_from
   comercial_mentoria idem, mas só leads da frente Mentoria
@@ -46,7 +46,9 @@ _DASH_COMMERCIAL = ("", "comercial")  # abas do /dashboard que o comercial pode 
 _SOCIAL = ("/meu-perfil", "/logout", "/criativos", "/instagram-perfil", "/nav-contadores")
 _SOCIAL_DASH = ("criativos",)
 _DONA_DENY = ("/whatsapp", "/equipe", "/equipes", "/configuracoes", "/prazos", "/acessos", "/admin", "/dashboard/meta",
-              "/dashboard/whatsapp", "/me/rodizio")
+              "/dashboard/whatsapp", "/me/rodizio", "/dashboard/quebra-meta", "/dashboard/frente-campanha")
+# tráfego (gasto, campanhas, criativos pagos, metas) é só da agência: a doutora nem vê que existe
+_DONA_DASH_DENY = ("trafego", "criativos", "mql", "clientes")
 PUBLIC = ("/login", "/static", "/health", "/webhooks", "/go", "/convite", "/privacidade", "/internal")  # têm a própria proteção
 
 
@@ -101,6 +103,8 @@ def allowed(profile: str, method: str, path: str, aba: str = "") -> bool:
     if profile in ("", "agencia"):
         return True
     if profile == "dona":
+        if path == "/dashboard" and aba in _DONA_DASH_DENY:
+            return False
         return not path.startswith(_DONA_DENY) or path.startswith("/inbox-equipe")  # (só leitura: o read_only_guard já recusa envios)
     if profile == "social":
         if path == "/dashboard":

@@ -1,14 +1,26 @@
 {# 📋 ficha da clínica (recurso "ficha_clinica"; salva em /leads/<id>/ficha-clinica → services/ficha_clinica.py) #}
 {% set p = ficha_cl.p %}{% set o = ficha_cl.opts %}
 <div class="card lead-profile" id="ficha" style="margin-top:16px;">
-  <h3 style="margin-top:0">📋 Ficha do lead</h3>
+  {% set att = lead.attribution %}
+  {% if att and (att.utm_campaign or att.ad_id) %}
+  <div class="origem-box"><b>✨ Preenchido sozinho</b>
+    <dl>
+      <dt>Chegou</dt><dd>{{ lead.created_at|hora("%d/%m/%Y, %Hh%M") }}</dd>
+      {% set pub = publico_de(att.utm_campaign) %}{% if pub %}<dt>Público</dt><dd>{{ "Frio" if pub == "frio" else "Quente" }}</dd>{% endif %}
+      {% if att.utm_campaign %}<dt>Campanha</dt><dd>{{ att.utm_campaign }}</dd>{% endif %}
+      {% if att.utm_term %}<dt>Conjunto</dt><dd>{{ att.utm_term }}</dd>{% endif %}
+      {% if att.utm_content %}<dt>Anúncio</dt><dd>{{ att.utm_content }}</dd>{% endif %}
+    </dl>
+  </div>
+  {% endif %}
+  <h3 style="margin-top:0">📋 Ficha do lead <span class="muted autosave" id="fichaSaved" style="font-size:.75rem"></span></h3>
   <form method="post" action="/leads/{{ lead.id }}/ficha-clinica">
     <div class="ficha-grid">
       {% if has_feature(tenant, "frentes") %}
       <label>Frente<select name="frente" id="fichaFrente"><option value="">Sem frente</option>{% for f in ficha_cl.frentes %}<option {{ "selected" if lead.front == f }}>{{ f }}</option>{% endfor %}</select></label>
       {% endif %}
-      <label>O que ela procura<select name="procura"><option value="">—</option>{% for x in o.procedimentos + ([p.procura] if p.procura and p.procura not in o.procedimentos else []) %}<option {{ "selected" if p.procura == x }}>{{ x }}</option>{% endfor %}</select></label>
-      <label>Objeção<select name="objecao"><option value="">—</option>{% for x in o.objecoes + ([p.objecao] if p.objecao and p.objecao not in o.objecoes else []) %}<option {{ "selected" if p.objecao == x }}>{{ x }}</option>{% endfor %}</select></label>
+      <fieldset class="chips ficha-wide"><legend>O que ela procura</legend>{% for x in o.procedimentos + ([p.procura] if p.procura and p.procura not in o.procedimentos else []) %}<label class="chip-opt"><input type="radio" name="procura" value="{{ x }}" {{ "checked" if p.procura == x }}><span>{{ x }}</span></label>{% endfor %}</fieldset>
+      <fieldset class="chips ficha-wide"><legend>Objeção</legend>{% for x in o.objecoes + ([p.objecao] if p.objecao and p.objecao not in o.objecoes else []) %}<label class="chip-opt"><input type="radio" name="objecao" value="{{ x }}" {{ "checked" if p.objecao == x }}><span>{{ x }}</span></label>{% endfor %}</fieldset>
       <label>Valor da consulta (R$)<input type="text" inputmode="decimal" name="valor_consulta" value="{{ p.valor_consulta|brl if p.valor_consulta is not none else '' }}" placeholder="0,00"></label>
       <label>Procedimento fechado<select name="procedimento_fechado"><option value="">Escolher</option>{% for x in o.procedimentos + ([p.procedimento_fechado] if p.procedimento_fechado and p.procedimento_fechado not in o.procedimentos else []) %}<option {{ "selected" if p.procedimento_fechado == x }}>{{ x }}</option>{% endfor %}</select></label>
       <label>Valor do tratamento (R$)<input type="text" inputmode="decimal" name="valor_tratamento" value="{{ p.valor_tratamento|brl if p.valor_tratamento is not none else '' }}" placeholder="0,00"></label>
@@ -23,6 +35,18 @@
     {% if not user.read_only %}<button class="btn" type="submit" style="margin-top:14px">Salvar ficha</button>{% endif %}
   </form>
   <script>
+  (function () {  // salva sozinho ao escolher/mudar (sem precisar clicar em Salvar)
+    var form = document.querySelector("#ficha form"), tag = document.getElementById("fichaSaved"), t;
+    if (!form || {{ "true" if user.read_only else "false" }}) return;
+    function save() {
+      tag.textContent = "salvando…";
+      fetch(form.action, { method: "POST", body: new FormData(form), redirect: "manual" })
+        .then(function () { tag.textContent = "✓ salvo"; setTimeout(function () { tag.textContent = ""; }, 2500); })
+        .catch(function () { tag.textContent = "⚠ não salvou"; });
+    }
+    form.addEventListener("change", function () { clearTimeout(t); t = setTimeout(save, 400); });
+    form.addEventListener("focusout", function (e) { if (e.target.matches("input[type=text], textarea")) { clearTimeout(t); t = setTimeout(save, 400); } });
+  })();
   (function () {  // campos da mentoria só aparecem na frente Mentoria
     var sel = document.getElementById("fichaFrente"), box = document.getElementById("fichaMentoria");
     if (sel && box) sel.addEventListener("change", function () { box.hidden = sel.value !== {{ ficha_cl.mentoria|tojson }}; });

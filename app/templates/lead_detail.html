@@ -2,7 +2,7 @@
 {% import "_macros.html" as m %}
 {% block title %}{{ lead|nome }}{% endblock %}
 {% block content %}
-<p>{% if voltar == "inbox" %}<a href="/inbox/{{ lead.id }}">&larr; voltar pra conversa</a>{% else %}<a href="/">&larr; voltar ao pipeline</a>{% endif %}</p>
+<p class="back-link">{% if voltar == "inbox" %}<a href="/inbox/{{ lead.id }}">&larr; voltar pra conversa</a>{% else %}<a href="/">&larr; voltar ao pipeline</a>{% endif %}</p>
 {% if lead.deleted_at %}
 <div class="stage-warning" style="margin:0 0 14px">🗑️ Este lead está na Lixeira: excluído por {{ lead.deleted_by.name if lead.deleted_by else "—" }} em {{ lead.deleted_at|hora("%d/%m/%Y %H:%M") }}.
   {% if user.role == "admin" %}<form method="post" action="/leads/{{ lead.id }}/restaurar" style="margin:0"><button class="btn small" type="submit">Restaurar</button></form>{% endif %}

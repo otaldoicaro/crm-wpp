@@ -74,6 +74,13 @@
   <button class="btn small" type="submit">Procurar</button>
   {% if q %}<span class="muted">{{ found }} lead(s) com “{{ q }}”, em qualquer período{% if found %}: veja em que etapa ele está{% endif %}. <a href="/">Limpar busca</a></span>{% endif %}
 </form>
+{% if side_on %}
+<div class="quick-filters">
+  {% for key, label in (("", "Todos"), ("resposta", "Precisam de resposta"), ("mql", "MQL"), ("sql", "SQL"), ("frio", "Público frio"), ("quente", "Público quente")) %}
+  <a class="chip {{ 'on' if filtro == key }}" href="/?{{ ('filtro=' ~ key ~ '&') if key }}date_range={{ date_range }}&date_from={{ date_from }}&date_to={{ date_to }}&seller={{ seller }}">{{ label }}</a>
+  {% endfor %}
+</div>
+{% endif %}
 <div class="pipeline-filters">
   {% for key, label in date_range_labels %}
     {% if key != "custom" %}
@@ -157,6 +164,9 @@
         </div>
         {% if attempts_on and stage.order < attempt_until and not stage.is_won and not stage.is_lost %}{{ m.attempt_chip(lead) }}{% endif %}
         {% if agenda_on %}{{ m.agenda_chip(lead) }}{% endif %}
+        {% if side_on %}{% set fi = ficha_info(lead) %}{% set pub = publico_de(lead.attribution.utm_campaign if lead.attribution else "") %}
+        <div class="card-ficha">{% if fi.procura %}<b>{{ fi.procura }}</b>{% else %}<span class="muted">Interesse a definir</span>{% endif %}{% if fi.objecao %} · <span class="muted">{{ fi.objecao }}</span>{% endif %}{% if pub %} <span class="pub pub-{{ pub }}">{{ "Frio" if pub == "frio" else "Quente" }}</span>{% endif %}</div>
+        {% endif %}
         {% if lead.attribution and lead.attribution.utm_campaign %}
           <div class="campaign" title="{{ lead.attribution.utm_campaign }}">{{ lead.attribution.utm_campaign }}</div>
         {% endif %}
@@ -269,6 +279,39 @@ document.querySelectorAll(".col-order").forEach(function (sel) {
   });
 })();
 </script>
+{% if side_on %}
+<div class="drawer-back" id="drawerBack" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Ficha do lead">
+  <div class="drawer-head">
+    <b id="drawerTitle">Lead</b>
+    <span>
+      <a class="btn small" id="drawerChat" href="#" title="Abrir a conversa">💬 Responder no WhatsApp</a>
+      <a class="btn ghost small" id="drawerFull" href="#" title="Abrir a ficha em tela cheia">↗</a>
+      <button class="btn ghost small" type="button" id="drawerClose" aria-label="Fechar">✕</button>
+    </span>
+  </div>
+  <iframe id="drawerFrame" title="Ficha do lead"></iframe>
+</aside>
+<script>
+(function () {  // clique no card abre a ficha ao lado (como no protótipo); arrastar continua mudando a etapa
+  var drawer = document.getElementById("drawer"), back = document.getElementById("drawerBack"), frame = document.getElementById("drawerFrame");
+  function open(card) {
+    var id = card.dataset.leadId, hasChat = card.querySelector(".name a") && /\/inbox\//.test(card.querySelector(".name a").getAttribute("href"));
+    document.querySelectorAll(".lead-card.sel").forEach(function (c) { c.classList.remove("sel"); }); card.classList.add("sel");
+    document.getElementById("drawerTitle").textContent = (card.querySelector(".name") || card).innerText.split("\n")[0];
+    var chat = document.getElementById("drawerChat"); chat.hidden = !hasChat; chat.href = "/inbox/" + id;
+    document.getElementById("drawerFull").href = "/leads/" + id;
+    frame.src = "/leads/" + id; drawer.hidden = false; back.hidden = false;
+  }
+  function close() { drawer.hidden = true; back.hidden = true; frame.src = "about:blank"; document.querySelectorAll(".lead-card.sel").forEach(function (c) { c.classList.remove("sel"); }); }
+  document.querySelectorAll(".lead-card").forEach(function (card) {
+    card.addEventListener("click", function (e) { if (e.target.closest("a, button, select, input, label")) return; open(card); });
+  });
+  document.getElementById("drawerClose").onclick = close; back.onclick = close;
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !drawer.hidden) close(); });
+})();
+</script>
+{% endif %}
 <dialog id="lossDialog" class="loss-dialog">
   <form method="dialog">
     <h3 style="margin-top:0">Por que o lead foi perdido?</h3>

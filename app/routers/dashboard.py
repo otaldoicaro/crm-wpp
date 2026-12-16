@@ -15,7 +15,7 @@ import requests
 from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, Form, HTTPException, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
-from sqlalchemy import and_, case, func, or_
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.db import get_db
@@ -26,7 +26,7 @@ from app.models import StageTrigger, CampaignSpend, Conversation, ConversionEven
 from app import features, segments
 from app.services import teams, uazapi_client
 from app.services import mql_report
-from app.services import after_hours, autofollow, autostage, car_deal, channels, comments, deals, handover, invalid_contact, lead_profile, ficha_clinica, trash, notify, products, evolution_client, ownership, receipts, first_contact, followup, funnel, inbox_state, media_store, messaging, meta_spend, quebra_meta, visao_cliente, new_conversations, response_times, suggestions, traffic, triggers
+from app.services import after_hours, autofollow, autostage, car_deal, channels, comments, deals, handover, invalid_contact, lead_profile, ficha_clinica, trash, notify, products, evolution_client, ownership, receipts, first_contact, followup, funnel, inbox_state, media_store, messaging, meta_spend, publico, quebra_meta, visao_cliente, new_conversations, response_times, suggestions, traffic, triggers
 from app.services.conversions.dispatcher import dispatch_stage_conversion
 from app.routers.quick_replies import replies_for_js
 from app.services.people import removed_user_ids, team_members
@@ -162,6 +162,7 @@ def pipeline_view(
     col: str = "",
     n: int = PIPELINE_COL_LIMIT,
     q: str = "",
+    filtro: str = "",
     db: Session = Depends(get_db),
     tenant: Tenant = Depends(current_tenant),
     user: User = Depends(current_user_required),
@@ -213,6 +214,18 @@ def pipeline_view(
     if etiqueta:
         base = base.filter(Lead.tag == ("" if etiqueta == "lead" else "cliente"))
 
+    side_on = features.has(tenant, "menu_lateral")  # 🧭 filtros rápidos do funil da clínica
+    filtro = filtro if side_on and filtro in ("resposta", "mql", "sql", "frio", "quente") else ""
+    if filtro == "resposta":  # a última mensagem é do cliente e ninguém respondeu ainda
+        base = base.filter(Lead.last_inbound_at.isnot(None),
+                           or_(Lead.last_outbound_at.is_(None), Lead.last_inbound_at > Lead.last_outbound_at))
+    elif filtro in ("mql", "sql"):
+        names = ("qualificado", "qualificada") if filtro == "mql" else ("agendada",)
+        base = base.filter(Lead.stage_id.in_([st.id for st in stages if st.name.lower() in names]))
+    elif filtro:
+        from app.models import UtmAttribution
+
+        base = base.filter(Lead.id.in_(select(UtmAttribution.lead_id).where(publico.condition(filtro, UtmAttribution.utm_campaign))))
     totals = dict(base.with_entities(Lead.stage_id, func.count(Lead.id)).group_by(Lead.stage_id).all())
     leads_by_stage: dict[str, list[Lead]] = {}
     for stage in stages:
@@ -268,6 +281,8 @@ def pipeline_view(
             "fav": fav,
             "etiqueta": etiqueta,
             "q": q,
+            "filtro": filtro,
+            "side_on": side_on,
             "found": sum(totals.values()) if q else 0,
         },
     )

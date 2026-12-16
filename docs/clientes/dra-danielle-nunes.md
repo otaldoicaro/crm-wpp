@@ -36,6 +36,12 @@ E-mail e senha de cada pessoa são digitados no painel, nunca no chat.
 - 🎬 **Hook** = vistas de 3 s ÷ impressões · **Retenção** = ThruPlay ÷ vistas de 3 s · **Seguidores** = os que o Meta atribui ao anúncio.
   Aparecem no Tráfego e nos Criativos (a social media vê).
 
+## Menu lateral e funil (recurso `menu_lateral`)
+- Menu lateral escuro no lugar do menu de cima: Visão geral, Campanhas, Leads, Conversas, Criativos, Metas, Integrações etc. Cada perfil só vê o que abre.
+- **Tráfego é só da agência**: a doutora, as comerciais e a social media nem veem Campanhas/Metas/Integrações no menu (e o servidor recusa se digitarem o endereço). A social vê só Criativos.
+- Leads: o lead abre numa **gaveta ao lado do funil** (botão "Responder no WhatsApp" e ↗ pra tela cheia). A ficha salva sozinha.
+- Filtros rápidos: Precisam de resposta, MQL, SQL, Público frio, Público quente (**pelo nome da campanha**: `t4-frio` = frio; `t3-envt` = quente).
+
 ## Duas visões do Tráfego
 - **Completa** (agência): campanhas, conjuntos e anúncios com os nomes do gerenciador, alerta de diferença, hook/retenção, frentes.
 - **Simples** (doutora, travada no servidor): investido, pessoas no WhatsApp, custo por contato, vendas e o que cada frente trouxe. Sem alerta nem tabelas técnicas.
@@ -46,7 +52,8 @@ E-mail e senha de cada pessoa são digitados no painel, nunca no chat.
 ## Pendências
 - Não publicado ainda (aguardando "pode publicar").
 - Logo e ícone já estão no tema; confirmar domínio definitivo.
-- Conferir a visão simples (doutora) e a completa com dados reais; a completa usa os nomes de campanha, conjunto e anúncio como vêm do Meta.
+- Menu **Instagram** do protótipo (números do perfil) ainda não existe; coluna **Compareceu** do protótipo ainda não é etapa (vem da agenda).
+- Conferir a visão simples e a completa com dados reais (a visão simples ficou só pra agência); a completa usa os nomes de campanha, conjunto e anúncio como vêm do Meta.
 - Os dados de vídeo/seguidores só entram depois da próxima atualização do Meta (rodar a busca de 90 dias uma vez).
 - Conferir com dados reais: alerta de 20%, hook/retenção e a contagem de seguidores.
 - Confirmar dias das mensagens automáticas e horário comercial delas.

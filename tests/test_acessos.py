@@ -196,13 +196,17 @@ NUNCA = {
                ("GET", "/dashboard?aba=comercial"), ("GET", "/dashboard?aba=trafego"), ("GET", "/dashboard"), ("POST", "/leads/novo"),
                ("GET", "/inbox-atualizar"), ("GET", "/auditoria")],
     "dona": [("GET", "/whatsapp"), ("GET", "/whatsapp/x/qr"), ("GET", "/equipe"), ("GET", "/configuracoes"), ("GET", "/acessos"), ("GET", "/prazos"),
-             ("POST", "/leads/x/reply"), ("POST", "/leads/x/stage"), ("POST", "/acessos/novo")],
+             ("POST", "/leads/x/reply"), ("POST", "/leads/x/stage"), ("POST", "/acessos/novo"),
+             # tráfego é só da agência: a doutora nem vê que existe
+             ("GET", "/dashboard?aba=trafego"), ("GET", "/dashboard?aba=trafego&visao=cliente"), ("GET", "/dashboard?aba=criativos"),
+             ("GET", "/dashboard?aba=mql"), ("GET", "/dashboard?aba=clientes"), ("POST", "/dashboard/metas"), ("POST", "/dashboard/quebra-meta"),
+             ("POST", "/dashboard/frente-campanha")],
 }
 NUNCA["comercial_nova"] = NUNCA["comercial_mentoria"] = NUNCA["comercial"]
 SEMPRE = {  # e o que precisa continuar abrindo (senão o bloqueio "funciona" derrubando o CRM inteiro)
     "comercial": [("GET", "/inbox"), ("GET", "/busca?q=abc"), ("GET", "/"), ("GET", "/dashboard?aba=comercial"), ("GET", "/agendamentos")],
     "social": [("GET", "/dashboard?aba=criativos"), ("GET", "/meu-perfil")],
-    "dona": [("GET", "/inbox"), ("GET", "/dashboard?aba=trafego"), ("GET", "/auditoria"), ("GET", "/")],
+    "dona": [("GET", "/inbox"), ("GET", "/dashboard?aba=comercial"), ("GET", "/auditoria"), ("GET", "/")],
 }
 SEMPRE["comercial_nova"] = SEMPRE["comercial_mentoria"] = SEMPRE["comercial"]
 

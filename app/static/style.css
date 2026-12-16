@@ -1373,3 +1373,65 @@ a.mql-chip:hover { border-color: var(--y); }
 [data-tema="clinica"] .topbar nav a.active,
 [data-tema="clinica"] .topbar .role-badge.admin { color: var(--ink); background: var(--y); }
 [data-tema="clinica"] .topbar .btn.ghost { background: var(--panel-3); }
+
+/* 🧭 menu lateral (recurso "menu_lateral") */
+body.with-side { display: grid; grid-template-columns: 236px minmax(0, 1fr); align-items: start; min-height: 100vh; }
+body.with-side > main { min-width: 0; }
+.side { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: #3A3F43; color: #F2EDE4; display: flex; flex-direction: column; padding: 18px 12px; gap: 6px; }
+.side-logo { display: block; margin: 0 0 12px; padding: 8px 10px; background: #F2EDE4; border-radius: 12px; text-decoration: none; }
+.side-logo img, .side-logo .logo-img { display: block; max-width: 100%; height: auto; max-height: 40px; margin: 0 auto; }
+.side-nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.side-nav a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; color: #E6DFD3; text-decoration: none; font-weight: 500; font-size: .92rem; }
+.side-nav a .ico { width: 1.3em; text-align: center; opacity: .85; }
+.side-nav a:hover { background: rgba(255, 255, 255, .08); }
+.side-nav a.active { background: #4A5055; color: #fff; box-shadow: inset 3px 0 0 #F27A2A; }
+.side-nav .nav-badge { margin-left: auto; }
+.side-sep { height: 1px; background: rgba(255, 255, 255, .12); margin: 8px 6px; }
+.side-user { border-top: 1px solid rgba(255, 255, 255, .12); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.side-user a { color: #F2EDE4; text-decoration: none; display: flex; flex-direction: column; font-size: .88rem; padding: 4px 8px; }
+.side-user small { opacity: .65; }
+.side-user .btn { width: 100%; }
+html.embedded .side { display: none; }
+html.embedded body.with-side { display: block; }
+@media (max-width: 860px) {
+  body.with-side { display: block; }
+  .side { position: static; height: auto; flex-direction: column; padding: 10px; }
+  .side-nav { flex-direction: row; flex-wrap: wrap; }
+  .side-sep { display: none; }
+}
+
+/* filtros rápidos e gaveta do lead (recurso "menu_lateral") */
+.quick-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+.chip { padding: 7px 14px; border-radius: 999px; background: #FAF7F2; color: var(--text, #3A3F43); text-decoration: none; font-size: .86rem; font-weight: 500; border: 1px solid rgba(0,0,0,.06); }
+.chip:hover { border-color: #F27A2A; }
+.chip.on { background: #3A3F43; color: #fff; border-color: #3A3F43; }
+.card-ficha { font-size: .82rem; margin: 4px 0; }
+.pub { font-size: .68rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 4px; }
+.pub-frio { background: #DCE9F2; color: #25506E; }
+.pub-quente { background: #FBDCC4; color: #8A3B07; }
+.lead-card.sel { outline: 2px solid #F27A2A; }
+.lead-card { cursor: pointer; }
+.drawer-back { position: fixed; inset: 0; background: rgba(50, 29, 13, .25); z-index: 40; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100vw); background: #FAF7F2; z-index: 41; display: flex; flex-direction: column; box-shadow: -8px 0 30px rgba(0,0,0,.18); }
+.drawer[hidden], .drawer-back[hidden] { display: none; }
+.drawer-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid rgba(0,0,0,.08); }
+.drawer-head span { display: flex; gap: 6px; align-items: center; }
+.drawer iframe { flex: 1; border: 0; width: 100%; background: #F2EDE4; }
+
+/* ficha da clínica: chips e caixa de origem */
+.chips { border: 0; padding: 0; margin: 0 0 6px; }
+.chips legend { font-weight: 600; font-size: .85rem; margin-bottom: 6px; padding: 0; }
+.chip-opt { display: inline-block; margin: 0 6px 6px 0; cursor: pointer; }
+.chip-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.chip-opt span { display: inline-block; padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(0,0,0,.14); background: #FAF7F2; font-size: .88rem; }
+.chip-opt input:checked + span { background: #3A3F43; color: #fff; border-color: #3A3F43; }
+.chip-opt input:focus-visible + span { outline: 2px solid #F27A2A; }
+.origem-box { background: #F2EDE4; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; font-size: .86rem; }
+.origem-box dl { display: grid; grid-template-columns: 90px 1fr; gap: 4px 10px; margin: 8px 0 0; }
+.origem-box dt { opacity: .65; } .origem-box dd { margin: 0; font-weight: 600; word-break: break-word; }
+/* lead aberto na gaveta (iframe): sem "voltar" e com a ficha da clínica no topo */
+html.embedded body.with-side main { display: flex; flex-direction: column; padding: 14px; }
+html.embedded .back-link { display: none; }
+html.embedded body.with-side #ficha { order: -1; margin-top: 0; }
+.lead-profile .chips .chip-opt, .card .chips .chip-opt { display: inline-block; width: auto; margin: 0 6px 6px 0; }
+.lead-profile .chips .chip-opt span { display: inline-block; width: auto; }

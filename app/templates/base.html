@@ -13,10 +13,43 @@
   <link rel="stylesheet" href="/static/style.css?v={{ asset_version }}">
   <style>{{ theme_css(theme) }}</style>
 </head>
-<body {% block body_attrs %}{% endblock %}>
+{% set side = user and has_feature(tenant, "menu_lateral") %}
+<body class="{{ 'with-side' if side }}" {% block body_attrs %}{% endblock %}>
   {% if user %}
   {% set my_numbers = tenant.whatsapp_numbers if user.role == "admin" else tenant.whatsapp_numbers|selectattr("owner_user_id", "equalto", user.id)|list %}
   {% set wa_down = my_numbers|selectattr("is_active")|selectattr("qr_based")|rejectattr("connection_state", "equalto", "open")|list %}
+  {% if side %}
+  {% set nu = nav_unread(tenant, user) %}
+  <aside class="side" id="sideMenu">
+    <a href="/" class="side-logo">{{ theme.logo_topbar }}</a>
+    <nav class="side-nav">
+      {% macro item(href, icon, label, key, show=True, badge="") %}{% if show %}<a href="{{ href }}" class="{{ 'active' if active_nav == key }}"><span class="ico">{{ icon }}</span>{{ label }}{% if badge %}<span class="nav-badge" data-nav-unread="{{ badge }}" {{ "hidden" if not nu[badge] }}>{{ nu[badge]|badge }}</span>{% endif %}</a>{% endif %}{% endmacro %}
+      {{ item("/dashboard", "🏠", "Visão geral", "dashboard", can_open(user, "/dashboard", "comercial")) }}
+      {{ item("/dashboard?aba=trafego", "📣", "Campanhas", "trafego", user.role == "admin" and can_open(user, "/dashboard", "trafego")) }}
+      {{ item("/", "👥", "Leads", "pipeline", can_open(user, "/")) }}
+      {{ item("/inbox", "💬", "Conversas", "inbox", can_open(user, "/inbox"), "inbox") }}
+      {{ item("/dashboard?aba=criativos", "🎨", "Criativos", "criativos", can_open(user, "/dashboard", "criativos")) }}
+      {{ item("/dashboard?aba=trafego#metas", "🎯", "Metas", "metas", user.role == "admin" and can_open(user, "/dashboard", "trafego")) }}
+      {% if not user.read_only %}
+      {{ item("/agendamentos", "📅", "Agendamentos", "agenda", has_feature(tenant, "agendamentos") and can_open(user, "/agendamentos")) }}
+      {{ item("/tarefas", "✅", "Tarefas", "tarefas", has_feature(tenant, "tarefas") and can_open(user, "/tarefas")) }}
+      {{ item("/recados", "📝", "Recados", "recados", can_open(user, "/recados")) }}
+      {% endif %}
+      <div class="side-sep"></div>
+      {% set adm = user.role == "admin" and not user.read_only %}
+      {{ item("/configuracoes?aba=integracoes", "🔌", "Integrações", "integracoes", adm and can_open(user, "/configuracoes")) }}
+      {{ item("/equipe", "🧑‍🤝‍🧑", "Equipe", "equipe", adm and can_open(user, "/equipe")) }}
+      {{ item("/whatsapp", "📱", "WhatsApp" if user.role == "admin" else "Meu WhatsApp", "whatsapp", (not user.read_only) and can_open(user, "/whatsapp")) }}
+      {{ item("/acessos", "🔐", "Acessos", "acessos", agency_admin(user)) }}
+      {{ item("/auditoria", "🔎", "Auditoria", "auditoria", adm and can_open(user, "/auditoria")) }}
+      {{ item("/configuracoes", "⚙", "Configurações", "config", adm and can_open(user, "/configuracoes")) }}
+    </nav>
+    <div class="side-user">
+      <a href="/meu-perfil" title="Meu login: mudar nome, e-mail e senha"><b>{{ user.name }}</b><small>{{ "Só visualização" if user.read_only else ("Admin" if user.role == "admin" else "Vendedor") }} · ✎</small></a>
+      <form method="post" action="/logout"><button class="btn ghost small" type="submit">Sair</button></form>
+    </div>
+  </aside>
+  {% else %}
   <header class="topbar">
     {{ theme.logo_topbar }}
     <nav>
@@ -62,6 +95,7 @@
       <form method="post" action="/logout"><button class="btn ghost small" type="submit">Sair</button></form>
     </div>
   </header>
+  {% endif %}
   {% if user.read_only %}
   <div class="readonly-banner">👀 Você está vendo o CRM em modo <b>só visualização</b>: pode navegar à vontade, mas nada é alterado nem enviado.</div>
   <script>

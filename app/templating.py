@@ -329,3 +329,13 @@ def _company_info(lead) -> dict:
 
 
 templates.env.globals["company_info"] = _company_info
+
+
+def _globals_clinica():
+    from app.services import ficha_clinica, publico
+
+    templates.env.globals["ficha_info"] = ficha_clinica.load  # dados da ficha do lead (procura, objeção...)
+    templates.env.globals["publico_de"] = publico.of  # "frio" / "quente" pelo nome da campanha
+
+
+_globals_clinica()

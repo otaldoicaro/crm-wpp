@@ -165,14 +165,14 @@ def test_frente_campanha_so_o_admin_da_agencia_muda(client, world):
 
 
 # ---------- 👀 duas visões ----------
-def test_doutora_so_ve_a_visao_simples_mesmo_pedindo_a_completa(client, world):
-    for q in ("", "&visao=trafego"):
-        login(client, f"d1@{SUB}.test", PASS)
-        html = client.get("/dashboard?aba=trafego&date_range=30d" + q, headers=H).text
-        assert "Visão geral do tráfego" in html and "O que cada frente trouxe" in html
-        assert "Visão do tráfego (completa)" not in html
-        for oculto in ("Conj ad1", "Diferença acima", "alerta-quebra", "hook-retencao", "Anuncio ad1"):
-            assert oculto not in html, oculto
+def test_doutora_nao_abre_nada_de_trafego(client, world):
+    login(client, f"d1@{SUB}.test", PASS)
+    for q in ("", "&visao=trafego", "&visao=cliente"):
+        r = client.get("/dashboard?aba=trafego&date_range=30d" + q, headers=H, follow_redirects=False)
+        assert r.status_code in (302, 303, 307, 403), q
+        assert "Investido" not in r.text and "Conj ad1" not in r.text
+    html = client.get("/dashboard", headers=H).text  # a visão geral comercial dela não tem tráfego nem menu de tráfego
+    assert "Campanhas" not in html and "Metas" not in html and "Criativos" not in html and "R$ 1.169" not in html
 
 
 def test_agencia_ve_a_completa_por_padrao_e_alterna(client, world):
