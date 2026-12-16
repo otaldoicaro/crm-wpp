@@ -20,22 +20,24 @@
   <header class="topbar">
     {{ theme.logo_topbar }}
     <nav>
-      <a href="/" class="{{ 'active' if active_nav == 'pipeline' else '' }}">Pipeline</a>
+      {% if can_open(user, "/") %}<a href="/" class="{{ 'active' if active_nav == 'pipeline' else '' }}">Pipeline</a>{% endif %}
       {% set insta_tab = active_nav == 'inbox' and tipo is defined and tipo == 'insta' %}
       {% set nu = nav_unread(tenant, user) %}
-      <a href="/inbox" class="{{ 'active' if active_nav == 'inbox' and not insta_tab else '' }}" title="Conversas com mensagem não lida">Inbox<span class="nav-badge" data-nav-unread="inbox" {{ "hidden" if not nu.inbox }}>{{ nu.inbox|badge }}</span></a>
+      {% if can_open(user, "/inbox") %}<a href="/inbox" class="{{ 'active' if active_nav == 'inbox' and not insta_tab else '' }}" title="Conversas com mensagem não lida">Inbox<span class="nav-badge" data-nav-unread="inbox" {{ "hidden" if not nu.inbox }}>{{ nu.inbox|badge }}</span></a>{% endif %}
       {% if has_feature(tenant, "instagram_separado") %}<a href="/inbox?tipo=insta" class="{{ 'active' if insta_tab else '' }}" title="Direct do Instagram: fica fora do Inbox do WhatsApp e do Pipeline até alguém clicar em ➡️ Virar lead">📸 Instagram<span class="nav-badge" data-nav-unread="insta" {{ "hidden" if not nu.insta }}>{{ nu.insta|badge }}</span></a>{% endif %}
-      <a href="/dashboard" class="{{ 'active' if active_nav == 'dashboard' else '' }}">Dashboard</a>
+      {% if can_open(user, "/dashboard", "comercial") %}<a href="/dashboard" class="{{ 'active' if active_nav == 'dashboard' else '' }}">Dashboard</a>{% endif %}
+      {% if can_open(user, "/dashboard", "criativos") and not can_open(user, "/dashboard", "trafego") %}<a href="/dashboard?aba=criativos" class="active">Criativos</a>{% endif %}
       {% set seg = segment_for(tenant) %}
-      {% if seg.menu_trafego and user.role == "admin" %}<a href="/dashboard?aba=trafego" class="{{ 'active' if active_nav == 'trafego' else '' }}">Tráfego</a>{% endif %}
+      {% if seg.menu_trafego and user.role == "admin" and can_open(user, "/dashboard", "trafego") %}<a href="/dashboard?aba=trafego" class="{{ 'active' if active_nav == 'trafego' else '' }}">Tráfego</a>{% endif %}
       {% set team_wa = seg.get("menu_equipe_whatsapp", True) and user.role == "admin" %}{# Equipe e WhatsApp numa aba só (sub-abas nas duas telas) #}
-      {% if user.role == "admin" and not user.read_only %}
+      {% if user.role == "admin" and not user.read_only and can_open(user, "/equipe") %}
       {% set pending_access = tenant.users|selectattr("pending_approval")|list %}
       <a href="/equipe" class="{{ 'active' if active_nav == 'equipe' or (team_wa and active_nav == 'whatsapp') else '' }}" {% if pending_access %}title="Pedidos de acesso esperando aprovação"{% elif team_wa and wa_down %}title="WhatsApp desconectado"{% endif %}>Equipe{% if pending_access or (team_wa and wa_down) %}<span class="nav-dot"></span>{% endif %}</a>
       {% endif %}
-      {% if not user.read_only and not team_wa %}<a href="/whatsapp" class="{{ 'active' if active_nav == 'whatsapp' else '' }}" {% if wa_down %}title="WhatsApp desconectado"{% endif %}>{{ "WhatsApp" if user.role == "admin" else "Meu WhatsApp" }}{% if wa_down or (user.role != "admin" and not (my_numbers|selectattr("is_active")|list)) %}<span class="nav-dot"></span>{% endif %}</a>{% endif %}
-      {% if user.role == "admin" and not user.read_only and not has_feature(tenant, "auditoria_no_dashboard") %}<a href="/auditoria" class="{{ 'active' if active_nav == 'auditoria' else '' }}" title="Quando cada lead entrou e cada contato que ele recebeu">🔎 Auditoria</a>{% endif %}
-      {% if user.role == "admin" and not user.read_only %}<a href="/configuracoes" class="nav-config {{ 'active' if active_nav == 'config' else '' }}" title="Prazos, mensagem automática, recursos e integrações">⚙ Configurações</a>{% endif %}
+      {% if not user.read_only and not team_wa and can_open(user, "/whatsapp") %}<a href="/whatsapp" class="{{ 'active' if active_nav == 'whatsapp' else '' }}" {% if wa_down %}title="WhatsApp desconectado"{% endif %}>{{ "WhatsApp" if user.role == "admin" else "Meu WhatsApp" }}{% if wa_down or (user.role != "admin" and not (my_numbers|selectattr("is_active")|list)) %}<span class="nav-dot"></span>{% endif %}</a>{% endif %}
+      {% if user.role == "admin" and not user.read_only and can_open(user, "/auditoria") and not has_feature(tenant, "auditoria_no_dashboard") %}<a href="/auditoria" class="{{ 'active' if active_nav == 'auditoria' else '' }}" title="Quando cada lead entrou e cada contato que ele recebeu">🔎 Auditoria</a>{% endif %}
+      {% if agency_admin(user) %}<a href="/acessos" class="nav-config {{ 'active' if active_nav == 'acessos' else '' }}" title="Quem entra no CRM e o que cada pessoa vê">🔐 Acessos</a>{% endif %}
+      {% if user.role == "admin" and not user.read_only and can_open(user, "/configuracoes") %}<a href="/configuracoes" class="nav-config {{ 'active' if active_nav == 'config' else '' }}" title="Prazos, mensagem automática, recursos e integrações">⚙ Configurações</a>{% endif %}
     </nav>
     <div class="user">
       {% if not user.read_only %}

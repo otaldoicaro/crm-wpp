@@ -128,6 +128,10 @@ class User(Base):
     # "só visualização" (demonstração): vê tudo como admin, mas não altera nada (main.py bloqueia)
     read_only: Mapped[bool] = mapped_column(Boolean, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # 🔐 perfil de acesso (recurso "acesso_por_perfil", services/access.py): agencia | dona | comercial | comercial_nova |
+    # comercial_mentoria | social. access_from = "só a partir de" (UTC) do comercial_nova. Só o admin da agência muda
+    access_profile: Mapped[str] = mapped_column(String(30), default="")
+    access_from: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime, nullable=True)
     # pediu acesso pela tela de login e ainda espera um admin aprovar (fica is_active=False até lá)
     pending_approval: Mapped[bool] = mapped_column(Boolean, default=False)
     # a partir de quando contam as "não lidas" desta pessoa (1ª vez que abriu o Inbox com essa função)

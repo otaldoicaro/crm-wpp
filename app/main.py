@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from app.db import SessionLocal, setup_text_search, sync_indexes, sync_schema
 from app.services import archiver, evolution_client, followup, funnel, history_sync, media_store, meta_spend, people, response_times
 from app.routers import (
+    acessos,
     admin_setup,
     audit,
     auth_router,
@@ -118,6 +119,48 @@ async def read_only_guard(request: Request, call_next):
     return await call_next(request)
 
 
+def _access_info(token: str):
+    """(perfil, escopo) da pessoa do cookie; ("", None) se não há perfil restrito. Lido do banco a cada envio:
+    mudar o perfil/data no painel vale na hora."""
+    from app.auth import read_session_token
+    from app.models import User
+    from app.services import access
+
+    data = read_session_token(token) if token else None
+    if not data:
+        return "", None
+    with SessionLocal() as db:
+        user = db.get(User, data.get("user_id"))
+        if user is None or not user.is_active:
+            return "", None
+        return access.profile_of(user), access.scope_for(user)
+
+
+@app.middleware("http")
+async def access_guard(request: Request, call_next):
+    """🔐 Perfis de acesso (services/access.py): rota fora da lista do perfil = 403 (mesmo digitando o endereço),
+    e todas as consultas ao banco desta requisição já saem filtradas (frente / data de início / sem leads)."""
+    from fastapi.concurrency import run_in_threadpool
+    from app.config import SESSION_COOKIE_NAME
+    from app.services import access
+
+    token = request.cookies.get(SESSION_COOKIE_NAME, "")
+    if not token:
+        return await call_next(request)
+    profile, scope = await run_in_threadpool(_access_info, token)
+    if profile == "social" and request.url.path == "/" and request.method == "GET":
+        return RedirectResponse(url="/dashboard?aba=criativos", status_code=302)
+    if profile and not access.allowed(profile, request.method, request.url.path, request.query_params.get("aba", "")):
+        if request.method == "GET" and "text/html" in request.headers.get("accept", ""):
+            return RedirectResponse(url="/", status_code=302) if request.url.path != "/" else JSONResponse({"detail": "Sem acesso"}, status_code=403)
+        return JSONResponse({"ok": False, "error": "Sem acesso a esta área.", "detail": "Sem acesso a esta área."}, status_code=403)
+    ctx = access.set_scope(scope)
+    try:
+        return await call_next(request)
+    finally:
+        access.reset_scope(ctx)
+
+
 # serve app/static em /static — é aqui que fica o whatsapp-bridge.js pro site do cliente
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
@@ -154,6 +197,7 @@ app.include_router(team.router)
 app.include_router(audit.router)
 app.include_router(quick_replies.router)
 app.include_router(profile.router)
+app.include_router(acessos.router)
 
 
 @app.get("/health")

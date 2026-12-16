@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Acessos{% endblock %}
+{% block content %}
+<div class="kanban-toolbar"><div><h2 style="margin:0">🔐 Acessos</h2>
+  <span class="muted">Quem entra no CRM de {{ tenant.name }} e o que cada pessoa vê. O bloqueio vale no servidor, não só na tela.</span></div></div>
+{% if msg %}<p class="capi-msg">{{ msg }}</p>{% endif %}
+
+<details class="card" open style="margin-bottom:16px">
+  <summary><b>➕ Adicionar pessoa</b></summary>
+  <form method="post" action="/acessos/novo" autocomplete="off" class="ficha-grid" style="margin-top:10px">
+    <label>Nome<input name="name" required maxlength="120"></label>
+    <label>E-mail de login<input name="email" type="email" required autocomplete="off"></label>
+    <label>Senha (mín. {{ min_password }} caracteres)<input name="password" type="password" minlength="{{ min_password }}" required autocomplete="new-password"></label>
+    <label>Perfil<select name="perfil" required>{% for key, label in profiles.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+    <label>Vê a partir de (só pra “Comercial nova”)<input name="desde" type="date"></label>
+    <div style="align-self:end"><button class="btn" type="submit">Criar acesso</button></div>
+  </form>
+  <p class="muted">Digite a senha só aqui e passe pra pessoa por um canal seguro. Nunca no chat.</p>
+</details>
+
+<div class="card">
+  <table class="table-simple">
+    <thead><tr><th>Pessoa</th><th>E-mail</th><th>Perfil</th><th>A partir de</th><th>Ativo</th><th></th></tr></thead>
+    <tbody>
+    {% for p in people %}
+    <tr>
+      <form method="post" action="/acessos/{{ p.id }}/salvar">
+      <td><b>{{ p.name }}</b>{% if p.id == user.id %} <span class="muted">(você)</span>{% endif %}</td>
+      <td><input name="email" type="email" value="{{ p.email }}" style="width:210px" {{ "disabled" if p.id == user.id }}></td>
+      <td><select name="perfil" {{ "disabled" if p.id == user.id }}>
+        {% if not p.access_profile %}<option value="" disabled selected>Sem perfil (acesso antigo)</option>{% endif %}
+        {% for key, label in profiles.items() %}<option value="{{ key }}" {{ "selected" if p.access_profile == key }}>{{ label }}</option>{% endfor %}</select></td>
+      <td><input name="desde" type="date" value="{{ since_of(p) }}" {{ "disabled" if p.id == user.id }}></td>
+      <td><input type="checkbox" name="ativo" value="1" {{ "checked" if p.is_active }} {{ "disabled" if p.id == user.id }}></td>
+      <td>{% if p.id != user.id %}<button class="btn small" type="submit">Salvar</button>{% endif %}</td>
+      </form>
+    </tr>
+    {% if p.id != user.id %}
+    <tr class="muted"><td colspan="6">
+      <form method="post" action="/acessos/{{ p.id }}/senha" style="display:inline" autocomplete="off">
+        <input name="password" type="password" minlength="{{ min_password }}" placeholder="Nova senha" required autocomplete="new-password" style="width:170px">
+        <button class="btn ghost small" type="submit">Trocar senha</button></form>
+      <form method="post" action="/acessos/{{ p.id }}/remover" style="display:inline" onsubmit="return confirm('Remover o acesso de {{ p.name }}? A pessoa não entra mais.')">
+        <button class="btn ghost small" type="submit">Remover</button></form>
+    </td></tr>
+    {% endif %}
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="card" style="margin-top:16px"><b>O que cada perfil vê</b><ul class="muted">
+  <li><b>Agência:</b> tudo, inclusive tráfego e este painel.</li>
+  <li><b>Doutora:</b> tudo, só leitura. Não abre o QR do WhatsApp, a equipe, as configurações nem este painel.</li>
+  <li><b>Comercial:</b> conversas, funil e agenda, com o histórico completo. Sem tráfego, equipe e configurações.</li>
+  <li><b>Comercial nova:</b> o mesmo, mas só o que aconteceu a partir da data de início (mensagens, anotações e leads mais antigos ficam escondidos). Sem data, não vê nada.</li>
+  <li><b>Comercial das mentoradas:</b> só leads e conversas da frente Mentoria.</li>
+  <li><b>Social media:</b> só criativos e Instagram. Nenhuma conversa ou lead de paciente.</li>
+</ul></div>
+{% endblock %}

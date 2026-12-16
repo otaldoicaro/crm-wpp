@@ -67,6 +67,14 @@ def _visible_lead(db: Session, tenant: Tenant, user: User, lead_id: str) -> Opti
     return query.first()
 
 
+def _since_scope(user: User) -> bool:
+    """🔐 Perfil "só a partir de uma data": a anotação da ficha (sem data guardada) fica escondida; ele anota nos comentários."""
+    from app.services import access
+
+    scope = access.scope_for(user)
+    return bool(scope and scope.since is not None)
+
+
 def _passed_away(lead: Lead, user: User) -> bool:
     """↪ Vendedor que passou este lead pra outro (e não é mais dele): só consulta na aba "Repassados"."""
     return (user.role != "admin" and bool(lead.assigned_user_id) and lead.assigned_user_id != user.id
@@ -463,7 +471,7 @@ def lead_detail(
             "lead_origin": lead_profile.origin(lead, lead_profile.config(tenant)),
             "contract_total": lead_profile.contract_total(lead_profile.load(lead)),
             "ficha_cl": {"p": ficha_clinica.load(lead), "opts": ficha_clinica.options(tenant), "frentes": ficha_clinica.FRENTES,
-                         "mentoria": ficha_clinica.MENTORIA}
+                         "mentoria": ficha_clinica.MENTORIA, "hide_notes": _since_scope(user)}
             if features.has(tenant, "ficha_clinica") and not lead.is_group else None,
         },
     )
@@ -894,7 +902,7 @@ async def save_clinic_profile(
     lead = _visible_lead(db, tenant, user, lead_id)
     if not lead or user.read_only or lead.is_group or not features.has(tenant, "ficha_clinica"):
         return RedirectResponse(url="/", status_code=302)
-    ficha_clinica.save_from_form(lead, tenant, await request.form())
+    ficha_clinica.save_from_form(lead, tenant, await request.form(), keep_notes=_since_scope(user))
     db.add(lead)
     db.commit()
     return RedirectResponse(url=f"/leads/{lead_id}?salvo=1#ficha", status_code=302)

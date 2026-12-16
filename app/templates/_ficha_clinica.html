@@ -18,8 +18,8 @@
       <label>Profissão<input type="text" name="profissao" value="{{ p.profissao or '' }}" maxlength="80"></label>
       <label>Valor da mentoria (R$)<input type="text" inputmode="decimal" name="valor_mentoria" value="{{ p.valor_mentoria|brl if p.valor_mentoria is not none else '' }}" placeholder="0,00"></label>
     </div>
-    <h4>Anotação</h4>
-    <textarea name="notas" rows="4" placeholder="Próximo passo, preferência de horário…">{{ p.notas or "" }}</textarea>
+    {% if not ficha_cl.hide_notes %}<h4>Anotação</h4>
+    <textarea name="notas" rows="4" placeholder="Próximo passo, preferência de horário…">{{ p.notas or "" }}</textarea>{% else %}<p class="muted">As anotações antigas da ficha ficam só pra quem tem acesso ao histórico completo. Use os comentários abaixo.</p>{% endif %}
     {% if not user.read_only %}<button class="btn" type="submit" style="margin-top:14px">Salvar ficha</button>{% endif %}
   </form>
   <script>

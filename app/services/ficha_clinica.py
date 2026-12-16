@@ -56,7 +56,7 @@ def money(value):
     return number if number >= 0 else None
 
 
-def save_from_form(lead, tenant, form) -> None:
+def save_from_form(lead, tenant, form, keep_notes: bool = False) -> None:
     """Lê o formulário. Texto livre é cortado; frente só aceita as 3; os campos de mentoria só valem na frente Mentoria."""
     data = load(lead)
     opts = options(tenant)
@@ -71,7 +71,8 @@ def save_from_form(lead, tenant, form) -> None:
     for key in ("valor_consulta", "valor_tratamento", "valor_mentoria"):
         data[key] = money(form.get(key))
     data["profissao"] = " ".join(str(form.get("profissao", "")).split())[:80]
-    data["notas"] = str(form.get("notas", "")).strip()[:5000]
+    if not keep_notes:  # quem só vê a partir de uma data não enxerga (nem sobrescreve) a anotação antiga da ficha
+        data["notas"] = str(form.get("notas", "")).strip()[:5000]
     front = str(form.get("frente", ""))
     lead.front = front if front in FRENTES else ""
     lead.profile = json.dumps({k: v for k, v in data.items() if v not in ("", None)}, ensure_ascii=False)

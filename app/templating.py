@@ -52,7 +52,13 @@ templates.env.globals["auto_stage"] = funnel.is_automatic  # etapas que só o CR
 templates.env.globals["loss_reasons"] = segments.loss_reasons  # motivos de perda do ramo do cliente
 templates.env.globals["segment_for"] = segments.segment_for
 templates.env.filters["ramo"] = segments.reword  # {{ "texto com loja"|ramo(tenant) }}
-templates.env.globals["has_feature"] = features.has  # recursos ligados só pra este cliente
+templates.env.globals["has_feature"] = features.has
+from app.services import access as _access  # noqa: E402
+
+templates.env.globals["can_open"] = lambda user, path, aba="": _access.allowed(_access.profile_of(user), "GET", path, aba)  # menu só com o que o perfil abre
+templates.env.globals["agency_admin"] = lambda user: bool(user and user.role == "admin" and not user.read_only
+                                                           and _access.profile_of(user) in ("", "agencia")
+                                                           and features.has(user.tenant, "acesso_por_perfil"))  # recursos ligados só pra este cliente
 from app.services import campaign_tags as _campaign_tags  # noqa: E402
 
 templates.env.globals["campaign_tags"] = _campaign_tags.tags_for  # 🤝 selos de campanha (ex: PARCEIROS)
