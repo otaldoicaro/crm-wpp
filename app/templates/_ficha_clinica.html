@@ -1,0 +1,31 @@
+{# 📋 ficha da clínica (recurso "ficha_clinica"; salva em /leads/<id>/ficha-clinica → services/ficha_clinica.py) #}
+{% set p = ficha_cl.p %}{% set o = ficha_cl.opts %}
+<div class="card lead-profile" id="ficha" style="margin-top:16px;">
+  <h3 style="margin-top:0">📋 Ficha do lead</h3>
+  <form method="post" action="/leads/{{ lead.id }}/ficha-clinica">
+    <div class="ficha-grid">
+      {% if has_feature(tenant, "frentes") %}
+      <label>Frente<select name="frente" id="fichaFrente"><option value="">Sem frente</option>{% for f in ficha_cl.frentes %}<option {{ "selected" if lead.front == f }}>{{ f }}</option>{% endfor %}</select></label>
+      {% endif %}
+      <label>O que ela procura<select name="procura"><option value="">—</option>{% for x in o.procedimentos + ([p.procura] if p.procura and p.procura not in o.procedimentos else []) %}<option {{ "selected" if p.procura == x }}>{{ x }}</option>{% endfor %}</select></label>
+      <label>Objeção<select name="objecao"><option value="">—</option>{% for x in o.objecoes + ([p.objecao] if p.objecao and p.objecao not in o.objecoes else []) %}<option {{ "selected" if p.objecao == x }}>{{ x }}</option>{% endfor %}</select></label>
+      <label>Valor da consulta (R$)<input type="text" inputmode="decimal" name="valor_consulta" value="{{ p.valor_consulta|brl if p.valor_consulta is not none else '' }}" placeholder="0,00"></label>
+      <label>Procedimento fechado<select name="procedimento_fechado"><option value="">Escolher</option>{% for x in o.procedimentos + ([p.procedimento_fechado] if p.procedimento_fechado and p.procedimento_fechado not in o.procedimentos else []) %}<option {{ "selected" if p.procedimento_fechado == x }}>{{ x }}</option>{% endfor %}</select></label>
+      <label>Valor do tratamento (R$)<input type="text" inputmode="decimal" name="valor_tratamento" value="{{ p.valor_tratamento|brl if p.valor_tratamento is not none else '' }}" placeholder="0,00"></label>
+      <label>Da chegada ao fechamento<input type="text" value="{% if lead.closed_at and lead.stage and lead.stage.is_won %}{{ ((lead.closed_at - lead.created_at).days) }} dia(s){% else %}ainda não fechou{% endif %}" disabled></label>
+    </div>
+    <div class="ficha-grid" id="fichaMentoria" {% if lead.front != ficha_cl.mentoria %}hidden{% endif %}>
+      <label>Profissão<input type="text" name="profissao" value="{{ p.profissao or '' }}" maxlength="80"></label>
+      <label>Valor da mentoria (R$)<input type="text" inputmode="decimal" name="valor_mentoria" value="{{ p.valor_mentoria|brl if p.valor_mentoria is not none else '' }}" placeholder="0,00"></label>
+    </div>
+    <h4>Anotação</h4>
+    <textarea name="notas" rows="4" placeholder="Próximo passo, preferência de horário…">{{ p.notas or "" }}</textarea>
+    {% if not user.read_only %}<button class="btn" type="submit" style="margin-top:14px">Salvar ficha</button>{% endif %}
+  </form>
+  <script>
+  (function () {  // campos da mentoria só aparecem na frente Mentoria
+    var sel = document.getElementById("fichaFrente"), box = document.getElementById("fichaMentoria");
+    if (sel && box) sel.addEventListener("change", function () { box.hidden = sel.value !== {{ ficha_cl.mentoria|tojson }}; });
+  })();
+  </script>
+</div>

@@ -117,6 +117,7 @@
 </div>
 
 {% if profile_cfg and not lead.is_group %}{% include "_lead_profile.html" %}{% endif %}
+{% if ficha_cl %}{% include "_ficha_clinica.html" %}{% endif %}
 
 {% if not lead.is_group %}
 <div class="card lead-comments-card" style="margin-top:16px;">

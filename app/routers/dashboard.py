@@ -26,7 +26,7 @@ from app.models import StageTrigger, CampaignSpend, Conversation, ConversionEven
 from app import features, segments
 from app.services import teams, uazapi_client
 from app.services import mql_report
-from app.services import after_hours, autofollow, autostage, car_deal, channels, comments, deals, handover, invalid_contact, lead_profile, trash, notify, products, evolution_client, ownership, receipts, first_contact, followup, funnel, inbox_state, media_store, messaging, meta_spend, new_conversations, response_times, suggestions, traffic, triggers
+from app.services import after_hours, autofollow, autostage, car_deal, channels, comments, deals, handover, invalid_contact, lead_profile, ficha_clinica, trash, notify, products, evolution_client, ownership, receipts, first_contact, followup, funnel, inbox_state, media_store, messaging, meta_spend, new_conversations, response_times, suggestions, traffic, triggers
 from app.services.conversions.dispatcher import dispatch_stage_conversion
 from app.routers.quick_replies import replies_for_js
 from app.services.people import removed_user_ids, team_members
@@ -462,6 +462,9 @@ def lead_detail(
             "profile": lead_profile.load(lead),
             "lead_origin": lead_profile.origin(lead, lead_profile.config(tenant)),
             "contract_total": lead_profile.contract_total(lead_profile.load(lead)),
+            "ficha_cl": {"p": ficha_clinica.load(lead), "opts": ficha_clinica.options(tenant), "frentes": ficha_clinica.FRENTES,
+                         "mentoria": ficha_clinica.MENTORIA}
+            if features.has(tenant, "ficha_clinica") and not lead.is_group else None,
         },
     )
 
@@ -852,6 +855,7 @@ def settings_page(
             "has_dispatch": db.query(WhatsAppNumber.id).filter(WhatsAppNumber.tenant_id == tenant.id, WhatsAppNumber.is_active.is_(True),
                                                                WhatsAppNumber.dispatch.is_(True)).first() is not None,
             "stages": funnel._stages(db, tenant.id),
+            "ficha_opts": ficha_clinica.options(tenant) if features.has(tenant, "ficha_clinica") else None,
             "triggers": db.query(StageTrigger).filter(StageTrigger.tenant_id == tenant.id).order_by(StageTrigger.created_at).all()
             if features.has(tenant, "mensagens_gatilho") else [],
             "hello_default": first_contact.default_text(tenant).replace("{empresa}", tenant.name),
@@ -876,6 +880,40 @@ def settings_page(
             .order_by(WhatsAppNumber.label).all(),
         })
     return templates.TemplateResponse(request, "configuracoes.html", ctx)
+
+
+@router.post("/leads/{lead_id}/ficha-clinica")
+async def save_clinic_profile(
+    lead_id: str,
+    request: Request,
+    db: Session = Depends(get_db),
+    tenant: Tenant = Depends(current_tenant),
+    user: User = Depends(current_user_required),
+):
+    """📋 Salva a ficha da clínica (recurso "ficha_clinica")."""
+    lead = _visible_lead(db, tenant, user, lead_id)
+    if not lead or user.read_only or lead.is_group or not features.has(tenant, "ficha_clinica"):
+        return RedirectResponse(url="/", status_code=302)
+    ficha_clinica.save_from_form(lead, tenant, await request.form())
+    db.add(lead)
+    db.commit()
+    return RedirectResponse(url=f"/leads/{lead_id}?salvo=1#ficha", status_code=302)
+
+
+@router.post("/configuracoes/ficha")
+async def save_clinic_options(
+    request: Request,
+    db: Session = Depends(get_db),
+    tenant: Tenant = Depends(current_tenant),
+    user: User = Depends(current_user_required),
+):
+    """📋 Admin: listas de procedimentos e objeções da ficha da clínica."""
+    if user.role != "admin" or user.read_only or not features.has(tenant, "ficha_clinica"):
+        raise HTTPException(status_code=403)
+    ficha_clinica.save_options(tenant, await request.form())
+    db.add(tenant)
+    db.commit()
+    return RedirectResponse(url="/configuracoes?aba=prazos&ficha=1#ficha-opcoes", status_code=302)
 
 
 @router.post("/configuracoes/gatilhos")

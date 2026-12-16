@@ -101,6 +101,8 @@ class Tenant(Base):
     auto_hello_text: Mapped[str] = mapped_column(Text, default="")
     # pra quem não disse a peça/carro no formulário; vazio = a 1ª mensagem do ramo (segments first_message)
     auto_hello_generic_text: Mapped[str] = mapped_column(Text, default="")
+    # 📋 ficha da clínica (recurso "ficha_clinica"): listas editáveis de procedimentos e objeções (JSON; vazio = padrão)
+    ficha_opcoes: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=_now)
 
     users: Mapped[list["User"]] = relationship(back_populates="tenant", cascade="all, delete-orphan")
@@ -255,6 +257,8 @@ class Lead(Base):
     # etiqueta do contato: "" = lead normal | "cliente" = já é cliente | "outro" = não é venda
     # (fornecedor, conhecido...): "outro" sai do Pipeline e das métricas, a conversa continua no Inbox
     tag: Mapped[str] = mapped_column(String(20), default="", index=True)
+    # 🎯 frente (recurso "frentes"): "Paciente particular" | "Paciente modelo" | "Mentoria" | "" (ainda sem frente)
+    front: Mapped[str] = mapped_column(String(30), default="", index=True)
     # grupo de WhatsApp (phone = "<id>@g.us"): só aparece no Inbox — não é lead, não entra
     # no Pipeline, Dashboard, rodízio nem em "Não respondidas"
     is_group: Mapped[bool] = mapped_column(Boolean, default=False, index=True)

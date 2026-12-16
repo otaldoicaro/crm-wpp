@@ -72,6 +72,9 @@ FEATURES = {
     "mensagens_gatilho": "💬 Mensagens-gatilho: duas mensagens cadastradas movem o lead sozinhas quando a equipe as envia na "
                          "conversa. 1ª (valor da consulta + sinal) → etapa Agendada (SQL); 2ª (confirmação do sinal) → "
                          "Fechada (venda). Os textos ficam em ⚙ Configurações",
+    "ficha_clinica": "📋 Ficha do lead da clínica: o que procura, objeção, procedimento fechado, valor da consulta e do tratamento, "
+                     "anotação e, na mentoria, profissão e valor da mentoria. As listas de procedimentos e objeções o admin edita em "
+                     "⚙ Configurações → Funil e prazos",
     "uazapi": "📱 WhatsApp pela UAZAPI (pago, cobrado por número conectado): na tela WhatsApp o admin pode passar cada "
               "número do Evolution pra UAZAPI (🔁 Passar pro UAZapi) e ler o QR code de novo; as conversas continuam as "
               "mesmas. Precisa da conta da UAZAPI configurada no servidor",
@@ -80,7 +83,7 @@ FEATURES = {
 GROUPS = [
     ("🧭 Funil e etapas", ["funil_manual", "visita_negociando", "agendamentos", "tarefa_pos_visita", "lead_frio", "sem_prazos", "tentativas_contato"]),
     ("📱 WhatsApp", ["uazapi"]),
-    ("🎯 Frentes e gatilhos", ["frentes", "mensagens_gatilho"]),
+    ("🎯 Frentes e gatilhos", ["frentes", "mensagens_gatilho", "ficha_clinica"]),
     ("💬 Conversas e Inbox", ["interessados_negociando", "sem_popup_outro_vendedor", "transcrever_audios", "sem_espelhar_time_outro", "instagram_separado"]),
     ("👥 Vendedores", ["vendedor_ve_todos", "sem_passar_lead", "passar_troca_numero", "passar_so_na_ficha"]),
     ("🤖 Mensagens automáticas pro cliente", ["followup_automatico", "followup_so_24h", "mensagem_fora_horario"]),
@@ -152,7 +155,7 @@ def store_from_screen(tenant, checked) -> str:
 
 DEFAULTS_BY_SEGMENT = {
     "seminovos": ("pagamento_parcelado", "visita_negociando"),
-    "clinica": ("funil_manual", "lixeira_apaga", "frentes", "mensagens_gatilho"),
+    "clinica": ("funil_manual", "lixeira_apaga", "frentes", "mensagens_gatilho", "ficha_clinica"),
     "agencia": ("funil_manual", "interessados_negociando", "lixeira_apaga", "sem_prazos", "tentativas_contato"),
 }
 
