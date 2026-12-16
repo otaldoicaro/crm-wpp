@@ -1,0 +1,51 @@
+# Dra. Danielle Nunes — clínica de harmonização facial
+
+- **Identificador:** `dra-danielle-nunes` · **Ramo:** `clinica` · **Tema:** `clinica` (off-white, grafite, laranja, marrom; Poppins)
+- **Como vende:** venda consultiva pelo WhatsApp Business. **Um número só**, compartilhado pela equipe, sem rodízio.
+- **Leads:** anúncio do Meta direto pro WhatsApp; a mentoria também usa landing page. O rastreio hoje é do Tintim: rodar em paralelo, comparar e depois desligar.
+- **Atendimento:** 24 h (quem estiver disponível responde, até no domingo). Só as **mensagens automáticas** ficam em horário comercial; começam desligadas.
+- **Domínio:** ainda não definido; começar com o endereço provisório (sslip).
+
+## Frentes
+Paciente particular · Paciente modelo · Mentoria. A frente é filtro no Comercial e no Tráfego. Cada **campanha** tem uma frente:
+o painel de Tráfego detecta pelo nome (mentor / modelo / particular) ou **pergunta** ("não foi possível identificar a frente… selecione");
+confirmada uma vez, todo lead novo da campanha já entra marcado e os que estavam sem frente são preenchidos.
+
+## Funil
+- Clínica: Novo → Em contato → Qualificado (MQL) → **Agendada (SQL)** → **Fechada (venda)** · Perdida.
+- Mentoria usa também **Negociação**: Agendada = 1ª reunião, Negociação = reunião de negociação, Fechada = fechamento.
+- **Venda = consulta agendada com sinal pago.** Duas mensagens-gatilho (cadastráveis em ⚙ Configurações → Mensagens automáticas):
+  valor da consulta + pedido de sinal → Agendada; confirmação do sinal → Fechada. O lead só avança.
+- "Compareceu" vem da agenda (veio / não veio). O tratamento fechado depois é campo próprio, com valor próprio.
+- Motivos de perda aprovados (ver `app/segments.py`, ramo `clinica`).
+
+## Ficha do lead
+Frente, o que procura, objeção, valor da consulta, procedimento fechado, valor do tratamento, tempo até fechar (calculado), anotação.
+Na Mentoria: profissão e valor da mentoria. As listas de procedimentos e objeções o admin edita em ⚙ Configurações → Funil e prazos.
+
+## Acessos (painel 🔐 Acessos, só o admin da agência)
+Perfis: doutora (só leitura, vê tudo, sem WhatsApp/equipe/configurações/acessos), comercial, comercial nova (só mensagens a partir de uma data,
+config por pessoa; sem data = não vê nada), comercial das mentoradas (só a frente Mentoria), social media (criativos e Instagram, números de
+anúncio como hook; nunca conversa de paciente), agência (admin). O bloqueio é no servidor: lista de rotas por perfil + filtro em toda
+consulta ao banco (conversas, ficha, anotações, busca, notificações, áudios/fotos, atualização automática). Testes por perfil em `tests/test_acessos.py`.
+E-mail e senha de cada pessoa são digitados no painel, nunca no chat.
+
+## Tráfego
+- 🚨 **Alerta de diferença**: conversas iniciadas que o Meta conta × pessoas que chegaram no WhatsApp (leads ligados à campanha), por campanha
+  e conjunto, só no painel de Tráfego. Limite padrão 20% (admin da agência muda ali mesmo); com menos de 5 conversas não alerta.
+- 🎬 **Hook** = vistas de 3 s ÷ impressões · **Retenção** = ThruPlay ÷ vistas de 3 s · **Seguidores** = os que o Meta atribui ao anúncio.
+  Aparecem no Tráfego e nos Criativos (a social media vê).
+
+## Recursos ligados (só neste cliente)
+`frentes`, `mensagens_gatilho`, `ficha_clinica`, `acesso_por_perfil`, `alerta_quebra_meta`, `criativos_hook_retencao`.
+
+## Pendências
+- Não publicado ainda (aguardando "pode publicar").
+- Logo e ícone já estão no tema; confirmar domínio definitivo.
+- Visão **simples** da doutora (hoje ela vê o mesmo painel, só leitura) e a visão de tráfego com os nomes exatos do gerenciador: não feitas.
+- Os dados de vídeo/seguidores só entram depois da próxima atualização do Meta (rodar a busca de 90 dias uma vez).
+- Conferir com dados reais: alerta de 20%, hook/retenção e a contagem de seguidores.
+- Confirmar dias das mensagens automáticas e horário comercial delas.
+
+## Histórico
+- Fases 1 a 3 prontas no código (ramo, tema, gatilhos, ficha, acessos, tráfego, frente por campanha); falta publicar.
