@@ -36,13 +36,17 @@ E-mail e senha de cada pessoa são digitados no painel, nunca no chat.
 - 🎬 **Hook** = vistas de 3 s ÷ impressões · **Retenção** = ThruPlay ÷ vistas de 3 s · **Seguidores** = os que o Meta atribui ao anúncio.
   Aparecem no Tráfego e nos Criativos (a social media vê).
 
+## Duas visões do Tráfego
+- **Completa** (agência): campanhas, conjuntos e anúncios com os nomes do gerenciador, alerta de diferença, hook/retenção, frentes.
+- **Simples** (doutora, travada no servidor): investido, pessoas no WhatsApp, custo por contato, vendas e o que cada frente trouxe. Sem alerta nem tabelas técnicas.
+
 ## Recursos ligados (só neste cliente)
 `frentes`, `mensagens_gatilho`, `ficha_clinica`, `acesso_por_perfil`, `alerta_quebra_meta`, `criativos_hook_retencao`.
 
 ## Pendências
 - Não publicado ainda (aguardando "pode publicar").
 - Logo e ícone já estão no tema; confirmar domínio definitivo.
-- Visão **simples** da doutora (hoje ela vê o mesmo painel, só leitura) e a visão de tráfego com os nomes exatos do gerenciador: não feitas.
+- Conferir a visão simples (doutora) e a completa com dados reais; a completa usa os nomes de campanha, conjunto e anúncio como vêm do Meta.
 - Os dados de vídeo/seguidores só entram depois da próxima atualização do Meta (rodar a busca de 90 dias uma vez).
 - Conferir com dados reais: alerta de 20%, hook/retenção e a contagem de seguidores.
 - Confirmar dias das mensagens automáticas e horário comercial delas.

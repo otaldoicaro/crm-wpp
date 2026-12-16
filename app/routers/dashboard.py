@@ -26,7 +26,7 @@ from app.models import StageTrigger, CampaignSpend, Conversation, ConversionEven
 from app import features, segments
 from app.services import teams, uazapi_client
 from app.services import mql_report
-from app.services import after_hours, autofollow, autostage, car_deal, channels, comments, deals, handover, invalid_contact, lead_profile, ficha_clinica, trash, notify, products, evolution_client, ownership, receipts, first_contact, followup, funnel, inbox_state, media_store, messaging, meta_spend, quebra_meta, new_conversations, response_times, suggestions, traffic, triggers
+from app.services import after_hours, autofollow, autostage, car_deal, channels, comments, deals, handover, invalid_contact, lead_profile, ficha_clinica, trash, notify, products, evolution_client, ownership, receipts, first_contact, followup, funnel, inbox_state, media_store, messaging, meta_spend, quebra_meta, visao_cliente, new_conversations, response_times, suggestions, traffic, triggers
 from app.services.conversions.dispatcher import dispatch_stage_conversion
 from app.routers.quick_replies import replies_for_js
 from app.services.people import removed_user_ids, team_members
@@ -3767,6 +3767,7 @@ def dashboard_view(
     aba: str = "comercial",
     canal: str = "",
     frente: str = "",
+    visao: str = "",
     db: Session = Depends(get_db),
     tenant: Tenant = Depends(current_tenant),
     user: User = Depends(current_user_required),
@@ -3814,6 +3815,12 @@ def dashboard_view(
         by_ad = channels.campaign_by_ad(db, tenant.id)
         all_period_leads = [lead for lead in all_period_leads if channels.lead_matches(lead, canal, by_ad)]
     frentes_on = features.has(tenant, "frentes")
+    from app.services import access as _acc
+
+    # 👀 duas visões do tráfego (clínica): simples (doutora) e completa (agência). A doutora só abre a simples.
+    visao_sel = ""
+    if frentes_on and aba == "trafego":
+        visao_sel = "cliente" if _acc.profile_of(user) == "dona" else (visao if visao in ("cliente", "trafego") else "trafego")
     frente = frente if frentes_on and frente in ficha_clinica.FRENTES else ""
     if frente:  # 🎯 filtro por frente (clínica): vale pro Comercial e pro Tráfego
         all_period_leads = [lead for lead in all_period_leads if lead.front == frente]
@@ -4123,10 +4130,12 @@ def dashboard_view(
             "meta_accounts": tenant.meta_ad_accounts,
             "quebra": ({"limit": quebra_meta.limit(db, tenant.id),
                         "rows": quebra_meta.alerts(traffic_data, quebra_meta.limit(db, tenant.id))}
-                       if aba == "trafego" and traffic_data and quebra_meta.enabled(tenant) else None),
-            "hook_on": features.has(tenant, "criativos_hook_retencao"),
+                       if aba == "trafego" and visao_sel != "cliente" and traffic_data and quebra_meta.enabled(tenant) else None),
+            "hook_on": features.has(tenant, "criativos_hook_retencao") and visao_sel != "cliente",
+            "visao": visao_sel,
+            "simples": visao_cliente.build(tenant, traffic_data) if visao_sel == "cliente" and traffic_data else None,
             "frentes_on": frentes_on, "frente": frente, "frentes": ficha_clinica.FRENTES,
-            "frente_camp": _frente_campanhas(tenant, traffic_data) if frentes_on and aba == "trafego" and traffic_data else None,
+            "frente_camp": _frente_campanhas(tenant, traffic_data) if frentes_on and aba == "trafego" and visao_sel != "cliente" and traffic_data else None,
             "goals": {g.metric: g for g in db.query(KpiGoal).filter(KpiGoal.tenant_id == tenant.id)} if aba == "trafego" else {},
             "capi_events": db.query(ConversionEvent).filter(ConversionEvent.tenant_id == tenant.id, ConversionEvent.platform == "meta")
             .order_by(ConversionEvent.created_at.desc()).limit(12).all() if aba == "integracoes" and is_admin else [],

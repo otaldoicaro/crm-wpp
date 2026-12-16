@@ -370,7 +370,32 @@
 
 {% endif %}
 
-{% if aba == "trafego" %}
+{% if aba == "trafego" and visao %}
+<p style="margin:0 0 8px">
+  {% if user.access_profile != "dona" %}<a class="pill {{ 'on' if visao == 'trafego' }}" href="/dashboard?aba=trafego&{{ tab_qs }}&visao=trafego">📣 Visão do tráfego (completa)</a>
+  <a class="pill {{ 'on' if visao == 'cliente' }}" href="/dashboard?aba=trafego&{{ tab_qs }}&visao=cliente">👀 Visão do cliente (simples)</a>{% endif %}
+</p>
+{% endif %}
+{% if aba == "trafego" and visao == "cliente" and simples %}
+<div class="section-title"><h3 style="margin:0">Visão geral do tráfego</h3></div>
+<div class="stat-grid">
+  <div class="stat-card"><div class="stat-num">{{ ("R$ {:,.2f}".format(simples.spend)).replace(",", "X").replace(".", ",").replace("X", ".") }}</div><div class="stat-label">Investido</div></div>
+  <div class="stat-card"><div class="stat-num">{{ simples.people }}</div><div class="stat-label">Pessoas que chegaram no WhatsApp</div></div>
+  <div class="stat-card"><div class="stat-num">{{ ("R$ {:,.2f}".format(simples.per_contact)).replace(",", "X").replace(".", ",").replace("X", ".") if simples.per_contact else "—" }}</div><div class="stat-label">Custo por contato</div></div>
+  <div class="stat-card"><div class="stat-num">{{ simples.won }}</div><div class="stat-label">Vendas</div></div>
+</div>
+<div class="section-title"><h3 style="margin:0">O que cada frente trouxe</h3></div>
+<div class="stat-grid">
+  {% for f in simples.fronts %}
+  <div class="card"><b>{{ f.front }}</b>
+    <div class="muted" style="font-size:.8rem">{{ f.campaigns }} campanha(s) no período</div>
+    <div>Investido: <b>{{ ("R$ {:,.2f}".format(f.spend)).replace(",", "X").replace(".", ",").replace("X", ".") }}</b></div>
+    <div>Pessoas no WhatsApp: <b>{{ f.people }}</b>{% if f.per_contact %} · por contato <b>{{ ("R$ {:,.2f}".format(f.per_contact)).replace(",", "X").replace(".", ",").replace("X", ".") }}</b>{% endif %}</div>
+    {% if f.follows %}<div>Seguidores: <b>{{ f.follows }}</b>{% if f.per_follower %} · por seguidor <b>{{ ("R$ {:,.2f}".format(f.per_follower)).replace(",", "X").replace(".", ",").replace("X", ".") }}</b>{% endif %}</div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% elif aba == "trafego" and visao != "cliente" %}
 
 {% macro money(v, cents=False) -%}
 {%- if v is none or (not v and v != 0) %}—{% else %}R$ {{ ("{:,.2f}" if cents else "{:,.0f}").format(v).replace(",", "X").replace(".", ",").replace("X", ".") }}{% endif -%}

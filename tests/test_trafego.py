@@ -162,3 +162,30 @@ def test_frente_campanha_so_o_admin_da_agencia_muda(client, world):
     client.post("/login", data={"email": "admin@trf3.test", "password": "Senha12345!"}, headers=h3)
     assert client.post("/dashboard/frente-campanha", headers=h3, data={"nome": "x", "frente": "Mentoria"}, follow_redirects=False).status_code == 403
     assert "frente-campanha" not in client.get("/dashboard?aba=trafego", headers=h3).text
+
+
+# ---------- 👀 duas visões ----------
+def test_doutora_so_ve_a_visao_simples_mesmo_pedindo_a_completa(client, world):
+    for q in ("", "&visao=trafego"):
+        login(client, f"d1@{SUB}.test", PASS)
+        html = client.get("/dashboard?aba=trafego&date_range=30d" + q, headers=H).text
+        assert "Visão geral do tráfego" in html and "O que cada frente trouxe" in html
+        assert "Visão do tráfego (completa)" not in html
+        for oculto in ("Conj ad1", "Diferença acima", "alerta-quebra", "hook-retencao", "Anuncio ad1"):
+            assert oculto not in html, oculto
+
+
+def test_agencia_ve_a_completa_por_padrao_e_alterna(client, world):
+    login(client, **ADMIN)
+    full = client.get("/dashboard?aba=trafego&date_range=30d", headers=H).text
+    assert "Visão do tráfego (completa)" in full and "alerta-quebra" in full
+    simple = client.get("/dashboard?aba=trafego&date_range=30d&visao=cliente", headers=H).text
+    assert "O que cada frente trouxe" in simple and "alerta-quebra" not in simple
+
+
+def test_visoes_nao_aparecem_em_outro_cliente(client):
+    client.cookies.clear()
+    h3 = {"Host": "trf3.localhost"}
+    client.post("/login", data={"email": "admin@trf3.test", "password": "Senha12345!"}, headers=h3)
+    html = client.get("/dashboard?aba=trafego&visao=cliente", headers=h3).text
+    assert "O que cada frente trouxe" not in html and "Visão do cliente" not in html
