@@ -13,7 +13,7 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from app.models import Conversation, Lead, Message, WhatsAppNumber
-from app.services import attribution, autofollow, autostage, buying, deals, followup, funnel, handover, inbox_state, ownership, response_times, suggestions
+from app.services import attribution, autofollow, autostage, buying, deals, followup, funnel, handover, inbox_state, ownership, response_times, suggestions, triggers
 from app.services.distribution import assign_lead
 from app.services.lead_match import find_lead_by_phone
 
@@ -257,6 +257,7 @@ def record_outbound_from_phone(
     funnel.on_message(db, lead, outbound=True)  # time falou: vai pra "Em atendimento"
     followup.on_outbound_text(db, lead, body)  # mandou preço pelo celular: vai pra "Negociando"
     suggestions.on_message(lead, body, outbound=True)  # 💡 "temos sim", "não temos", "pedido confirmado"...
+    triggers.on_outbound(db, lead, body)  # 💬 mensagem-gatilho cadastrada em ⚙ Configurações
     autostage.refund_if_asked(db, lead, body, outbound=True)  # "estorno feito": a venda vira Perdido
     db.add(lead)
     if pending is not None:

@@ -141,13 +141,12 @@ THEMES = {
     # (topo branco, botão laranja com texto branco, login escuro com brilho laranja: ajustes extras
     # em style.css, seção [data-tema="conexao"])
     # Clínica de harmonização (Dra. Danielle Nunes): off-white + grafite + laranja + marrom; fonte Poppins.
-    # Sem arquivo de logo ainda: o topo mostra o nome em texto (trocar por <img> quando a clínica mandar o logo)
     "clinica": {
         "fonts_href": "https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap",
-        "favicon": "/static/brand/favicon.svg",
+        "favicon": "/static/brand/icone-clinica.jpg",
         "theme_color": "#F2EDE4",
-        "logo_topbar": Markup('<span class="logo-texto">Dra. Danielle Nunes</span>'),
-        "logo_login": Markup('<span class="logo-texto">Dra. Danielle Nunes</span>'),
+        "logo_topbar": Markup('<img class="logo-img" src="/static/brand/logo-clinica.jpg" alt="Dra. Danielle Nunes">'),
+        "logo_login": Markup('<img class="logo-img" src="/static/brand/logo-clinica.jpg" alt="Dra. Danielle Nunes">'),
         "vars": {
             "--y": "#F27A2A",
             "--y-dark": "#D2621A",

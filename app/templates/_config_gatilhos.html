@@ -1,0 +1,35 @@
+{# 💬 Mensagens-gatilho (recurso "mensagens_gatilho"): POST /configuracoes/gatilhos → services/triggers.py #}
+<details class="card" id="gatilhos" {{ "open" if request.query_params.get("gatilhos") }} style="margin-bottom:16px">
+  <summary><b>💬 Mensagens-gatilho</b> <span class="muted">— {{ triggers|selectattr("is_active")|list|length }} ativa(s)</span></summary>
+  {% if request.query_params.get("gatilhos") %}<p class="capi-msg">✅ Salvo.</p>{% endif %}
+  <p class="muted">Cadastre uma mensagem e escolha pra qual etapa ela leva o lead. Quando alguém da equipe enviar essa mensagem na conversa
+    (pelo CRM ou pelo celular), o lead avança sozinho e a conversa ganha uma nota. O lead só <b>avança</b>: quem já está na etapa, depois dela,
+    ou em Fechada/Perdida não muda. Use {chaves} no que varia (ex: <code>{valor}</code>, <code>{nome}</code>): só o texto fixo precisa ser igual
+    (maiúsculas, acentos e espaços não importam). Texto muito curto não é aceito.</p>
+  <form method="post" action="/configuracoes/gatilhos">
+    <table class="table-simple">
+      <thead><tr><th>Ativa</th><th>Nome</th><th>Mensagem</th><th>Leva pra etapa</th><th>Apagar</th></tr></thead>
+      <tbody>
+      {% for t in triggers %}
+      <tr>
+        <td><input type="checkbox" name="ativo_{{ t.id }}" {{ "checked" if t.is_active }}></td>
+        <td><input name="nome_{{ t.id }}" value="{{ t.name }}" maxlength="80" style="width:160px"></td>
+        <td><textarea name="texto_{{ t.id }}" rows="4" style="width:360px">{{ t.text }}</textarea></td>
+        <td><select name="etapa_{{ t.id }}">{% for st in stages if not st.is_lost %}<option value="{{ st.id }}" {{ "selected" if st.id == t.stage_id }}>{{ st.name }}</option>{% endfor %}</select></td>
+        <td><input type="checkbox" name="apagar_{{ t.id }}"></td>
+      </tr>
+      {% endfor %}
+      {% for i in range(1, 4) %}
+      <tr class="muted">
+        <td>nova</td>
+        <td><input name="novo_nome_{{ i }}" placeholder="Nome (ex: Pedido de sinal)" maxlength="80" style="width:160px"></td>
+        <td><textarea name="novo_texto_{{ i }}" rows="4" style="width:360px" placeholder="Texto da mensagem"></textarea></td>
+        <td><select name="novo_etapa_{{ i }}"><option value="">—</option>{% for st in stages if not st.is_lost %}<option value="{{ st.id }}">{{ st.name }}</option>{% endfor %}</select></td>
+        <td></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <button class="btn" type="submit">Salvar mensagens-gatilho</button>
+  </form>
+</details>

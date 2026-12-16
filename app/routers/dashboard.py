@@ -22,11 +22,11 @@ from app.db import get_db
 from app.deps import current_tenant, current_user_required
 from app.services import companies
 from app.services.inbox_state import NOT_SALES_TAGS
-from app.models import CampaignSpend, Conversation, ConversionEvent, KpiGoal, Lead, LeadComment, Message, PipelineStage, Tenant, User, WhatsAppNumber
+from app.models import StageTrigger, CampaignSpend, Conversation, ConversionEvent, KpiGoal, Lead, LeadComment, Message, PipelineStage, Tenant, User, WhatsAppNumber
 from app import features, segments
 from app.services import teams, uazapi_client
 from app.services import mql_report
-from app.services import after_hours, autofollow, autostage, car_deal, channels, comments, deals, handover, invalid_contact, lead_profile, trash, notify, products, evolution_client, ownership, receipts, first_contact, followup, funnel, inbox_state, media_store, messaging, meta_spend, new_conversations, response_times, suggestions, traffic
+from app.services import after_hours, autofollow, autostage, car_deal, channels, comments, deals, handover, invalid_contact, lead_profile, trash, notify, products, evolution_client, ownership, receipts, first_contact, followup, funnel, inbox_state, media_store, messaging, meta_spend, new_conversations, response_times, suggestions, traffic, triggers
 from app.services.conversions.dispatcher import dispatch_stage_conversion
 from app.routers.quick_replies import replies_for_js
 from app.services.people import removed_user_ids, team_members
@@ -852,6 +852,8 @@ def settings_page(
             "has_dispatch": db.query(WhatsAppNumber.id).filter(WhatsAppNumber.tenant_id == tenant.id, WhatsAppNumber.is_active.is_(True),
                                                                WhatsAppNumber.dispatch.is_(True)).first() is not None,
             "stages": funnel._stages(db, tenant.id),
+            "triggers": db.query(StageTrigger).filter(StageTrigger.tenant_id == tenant.id).order_by(StageTrigger.created_at).all()
+            if features.has(tenant, "mensagens_gatilho") else [],
             "hello_default": first_contact.default_text(tenant).replace("{empresa}", tenant.name),
             "hello_generic_default": first_contact.generic_text(SimpleNamespace(auto_hello_generic_text="", segment=tenant.segment))
             .replace("{empresa}", tenant.name),
@@ -874,6 +876,35 @@ def settings_page(
             .order_by(WhatsAppNumber.label).all(),
         })
     return templates.TemplateResponse(request, "configuracoes.html", ctx)
+
+
+@router.post("/configuracoes/gatilhos")
+async def save_triggers(
+    request: Request,
+    db: Session = Depends(get_db),
+    tenant: Tenant = Depends(current_tenant),
+    user: User = Depends(current_user_required),
+):
+    """💬 Mensagens-gatilho (recurso "mensagens_gatilho"): cadastra, edita, desliga e apaga."""
+    if user.role != "admin" or user.read_only or not features.has(tenant, "mensagens_gatilho"):
+        raise HTTPException(status_code=403)
+    form = await request.form()
+    stage_ids = {st.id for st in funnel._stages(db, tenant.id)}
+    for trig in db.query(StageTrigger).filter(StageTrigger.tenant_id == tenant.id).all():
+        if form.get(f"apagar_{trig.id}"):
+            db.delete(trig)
+            continue
+        trig.name = str(form.get(f"nome_{trig.id}", trig.name)).strip()[:80] or trig.name
+        trig.text = str(form.get(f"texto_{trig.id}", trig.text)).strip()[:4000]
+        stage_id = str(form.get(f"etapa_{trig.id}", ""))
+        trig.stage_id = stage_id if stage_id in stage_ids else trig.stage_id
+        trig.is_active = bool(form.get(f"ativo_{trig.id}"))
+    for i in range(1, 4):
+        name, text, stage_id = (str(form.get(f"novo_{k}_{i}", "")).strip() for k in ("nome", "texto", "etapa"))
+        if name and text and stage_id in stage_ids:
+            db.add(StageTrigger(tenant_id=tenant.id, name=name[:80], text=text[:4000], stage_id=stage_id))
+    db.commit()
+    return RedirectResponse(url="/configuracoes?aba=mensagens&gatilhos=1#gatilhos", status_code=302)
 
 
 @router.post("/configuracoes/etapas")
@@ -3352,6 +3383,7 @@ def resend_failed(db: Session, lead: Lead, message: Message):
         funnel.on_message(db, lead, outbound=True)
         followup.on_outbound_text(db, lead, text)
         suggestions.on_message(lead, text, outbound=True)
+        triggers.on_outbound(db, lead, text)  # 💬 mensagem-gatilho
     else:
         message.body = f"⚠️ Não enviada ({messaging.last_error()}): {text}"
         invalid_contact.after_failed_send(db, lead)  # 📵 número não existe: Perdido · Contato inválido
@@ -3508,6 +3540,7 @@ def _record_outbound(
         funnel.on_message(db, lead, outbound=True)  # time falou: vai pra "Em atendimento"
         followup.on_outbound_text(db, lead, body)  # mandou preço: vai pra "Negociando"
         suggestions.on_message(lead, body, outbound=True)  # 💡 "temos sim", "não temos", "pedido confirmado"...
+        triggers.on_outbound(db, lead, body)  # 💬 mensagem-gatilho
         autostage.refund_if_asked(db, lead, body, outbound=True)  # "estorno feito": a venda vira Perdido
     existing = db.query(Message).filter(Message.wa_message_id == wa_id).first() if wa_id else None
     message = existing or Message(conversation_id=conversation.id, direction="out", wa_message_id=wa_id)

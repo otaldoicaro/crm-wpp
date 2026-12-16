@@ -10,7 +10,7 @@
 <nav class="dash-tabs">
   {# cada CRM só vê as abas que usa (app/features.py → menu); Integrações aparece sempre #}
   {% set has_msgs = menu is not defined or ("msg_formulario" in menu or "followup_automatico" in menu or "followup_so_24h" in menu
-                    or "mensagem_fora_horario" in menu or "agendamentos" in menu) %}
+                    or "mensagem_fora_horario" in menu or "agendamentos" in menu or "mensagens_gatilho" in menu) %}
   {% set has_feats = menu is not defined or (feature_groups | length > 0) %}
   {% for key, label, show in (("prazos", "🧭 Funil e prazos", true), ("mensagens", "🤖 Mensagens automáticas", has_msgs),
                               ("recursos", "⚙️ Recursos", has_feats), ("integracoes", "🔌 Integrações", true)) %}
@@ -19,5 +19,6 @@
 </nav>
 {% if request.query_params.get("salvo") and aba != "integracoes" %}<p class="capi-msg">✅ Salvo.</p>{% endif %}
 {% if aba == "prazos" %}{% include "_config_etapas.html" %}{% endif %}
+{% if aba == "mensagens" and menu is defined and "mensagens_gatilho" in menu %}{% include "_config_gatilhos.html" %}{% endif %}
 {% if aba == "integracoes" %}{% include "_config_integracoes.html" %}{% else %}{% include "_config_prazos.html" %}{% endif %}
 {% endblock %}

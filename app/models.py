@@ -783,3 +783,21 @@ def _company_of(profile) -> str:
 def _sync_company(target, value, oldvalue, initiator):
     """🏢 a coluna company acompanha a empresa da ficha (pra busca e pro agrupamento por empresa)."""
     target.company = _company_of(value)
+
+
+class StageTrigger(Base):
+    """Mensagem-gatilho (recurso "mensagens_gatilho"): quando a equipe envia na conversa uma mensagem que bate com
+    `text`, o lead vai pra etapa `stage_id` (só avança; nunca puxa de Fechada/Perdida). Cadastrada em ⚙ Configurações.
+    `text` pode ter {variáveis} (ex: {nome}, {valor}): só o texto fixo em volta precisa bater."""
+
+    __tablename__ = "stage_triggers"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    name: Mapped[str] = mapped_column(String(80), default="")
+    text: Mapped[str] = mapped_column(Text, default="")
+    stage_id: Mapped[Optional[str]] = mapped_column(ForeignKey("pipeline_stages.id"), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=_now)
+
+    stage: Mapped[Optional["PipelineStage"]] = relationship()
