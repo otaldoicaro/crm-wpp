@@ -231,6 +231,61 @@ SEGMENTS = {
                                "Qualquer imprevisto, é só me avisar por aqui 😉",
         "agenda_reminder_text": "Oi {nome}! Passando pra lembrar da nossa reunião hoje às {hora}. Até já! 😉",
     },
+    # clínica de harmonização facial (venda consultiva pelo WhatsApp, 3 frentes: paciente particular,
+    # paciente modelo e mentoria). VENDA = consulta agendada com sinal pago; na mentoria, o fechamento
+    "clinica": {
+        "top_sold": False,
+        "store": "clínica",
+        "form_items": False,
+        "label": "Clínica de harmonização facial",
+        "loss_reasons": [
+            "Preço / sem condição agora",
+            "Vai pensar",
+            "Foi para outra clínica",
+            "Fora do perfil",
+            "Desistiu / só pesquisando",
+            "Não pagou o sinal",
+            REFUND_REASON,
+            NO_REPLY_REASON,
+            NEVER_REPLIED_REASON,
+            INVALID_REASON,
+            "Outro",
+        ],
+        "loss_placeholder": "Ex: gostou, mas só consegue fechar no mês que vem",
+        "sale_kind": "consulta com sinal pago (ou mentoria fechada)",
+        "receipt_is_sale": False,  # a venda é a mensagem de confirmação do sinal (recurso "mensagens_gatilho")
+        "form_summary": "ver o procedimento que procura",
+        "first_message": "Olá{nome}! Tudo bem? Aqui é {vendedor}, da {empresa}. Me conta qual procedimento você "
+                         "procura que eu já te ajudo 😊",
+        "auto_hello_text": "Olá, {nome}! Tudo bem? Aqui é {vendedor}, da {empresa}. Me conta qual procedimento você "
+                           "procura que eu já te ajudo 😊",
+        "auto_hello_stage": "Em contato",
+        # etapas (uma lista só; as 3 frentes são filtro). Clínica: Novo → Em contato → Qualificado (MQL) →
+        # Agendada (consulta marcada, sinal combinado = SQL) → Fechada (sinal confirmado = VENDA).
+        # Mentoria: Novo → Em contato → Qualificado → Agendada (1ª reunião) → Negociação (reunião de
+        # negociação) → Fechada (fechamento). Clínica pula "Negociação".
+        "stages": [
+            ("Novo", "", False, False),
+            ("Em contato", "", False, False),
+            ("Qualificado", "Qualified", False, False),
+            ("Agendada", "", False, False),
+            ("Negociação", "", False, False),
+            ("Fechada", "Purchase", True, False),
+            ("Perdida", "", False, True),
+        ],
+        "card_enxuto": True,
+        "consultive": True,
+        "menu_trafego": True,
+        "autofu_text1": "Oi! Passando pra saber se ainda faz sentido a gente conversar sobre o seu procedimento. 😊\n\n"
+                        "Se quiser agendar a consulta ou tiver alguma dúvida, me chama aqui.",
+        "after_hours_text": "Olá, {nome}! Tudo bem? Aqui é {vendedor}, da {empresa}. 😊\n\n"
+                            "No momento estamos fora do horário de respostas automáticas ({horario}), "
+                            "mas já deixei sua mensagem anotada e {retorno} te respondo.\n\nÉ só aguardar! 🙏",
+        "after_hours_detail_text": "",
+        "agenda_confirm_text": "{nome}, sua consulta está agendada! 📅 {data} às {hora}\n"
+                               "Qualquer imprevisto, é só me avisar por aqui 😉",
+        "agenda_reminder_text": "Oi {nome}! Passando pra lembrar da sua consulta hoje às {hora}. Até já! 😉",
+    },
 }
 DEFAULT_SEGMENT = "autopecas"
 

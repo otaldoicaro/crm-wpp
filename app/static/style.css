@@ -1366,3 +1366,10 @@ a.mql-chip:hover { border-color: var(--y); }
 .funnel-legend li { margin: 2px 0; }
 .faixa-link { color: inherit; text-decoration: none; }
 .faixa-link:hover { text-decoration: underline; }
+
+/* clínica (tema "clinica"): topo claro, aba ativa laranja com texto marrom */
+[data-tema="clinica"] .logo-texto { font-weight: 600; font-size: 15px; color: var(--ink); letter-spacing: .2px; }
+[data-tema="clinica"] .topbar nav a:hover { background: var(--panel-3); }
+[data-tema="clinica"] .topbar nav a.active,
+[data-tema="clinica"] .topbar .role-badge.admin { color: var(--ink); background: var(--y); }
+[data-tema="clinica"] .topbar .btn.ghost { background: var(--panel-3); }

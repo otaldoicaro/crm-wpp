@@ -261,7 +261,7 @@ def levels(stages: list) -> dict:
     """Ordem mínima de cada degrau do funil. Sem etapa "Qualificado"/"Negociando" com esse
     nome, usa a 1ª etapa com evento de conversão / a etapa antes de Ganho."""
     won = next((s for s in stages if s.is_won), None)
-    qualified = stage_named(stages, "Qualificado", "Qualificados") or next(
+    qualified = stage_named(stages, "Qualificado", "Qualificados", "Qualificada", "Qualificadas") or next(
         (s for s in stages if s.conversion_event_name and not s.is_won), None
     )
     negotiation = negotiation_stage(stages)
@@ -372,7 +372,7 @@ def setup(db) -> None:
         stages = db.query(PipelineStage).filter(PipelineStage.tenant_id == tenant.id).order_by(PipelineStage.order).all()
         if not stages or negotiation_stage(stages):
             continue
-        qualified = stage_named(stages, "Qualificado", "Qualificados")
+        qualified = stage_named(stages, "Qualificado", "Qualificados", "Qualificada", "Qualificadas")
         if qualified is None:
             continue
         for st in stages:
@@ -517,7 +517,7 @@ def _create_no_chat_stage(db, tenant: Tenant) -> None:
     no_chat = PipelineStage(tenant_id=tenant.id, name=NO_CHAT_NAME, order=0)
     db.add(no_chat)
     db.flush()
-    qualified = stage_named(stages, "Qualificado", "Qualificados")
+    qualified = stage_named(stages, "Qualificado", "Qualificados", "Qualificada", "Qualificadas")
     early = [s.id for s in stages if not s.is_won and not s.is_lost and (qualified is None or s.order < qualified.order)]
     with_chat = db.query(Conversation.lead_id).filter(Conversation.tenant_id == tenant.id)
     moved = (

@@ -19,8 +19,8 @@ import urllib.request
 # dentro do servidor (container crm-app): fala direto com o CRM e usa o token de lá
 IN_SERVER = bool(os.environ.get("ADMIN_SETUP_TOKEN"))
 CRM_URL = f"http://localhost:{os.environ.get('PORT', '8000')}" if IN_SERVER else "https://crm.novaviseu.com.br"  # qualquer endereço do VPS serve
-THEMES = ["junta", "novaviseu", "conexao"]
-SEGMENTS = ["autopecas", "seminovos", "agencia"]  # ramo: motivos de perda e sugestões de etapa (app/segments.py)
+THEMES = ["junta", "novaviseu", "conexao", "clinica"]
+SEGMENTS = ["autopecas", "seminovos", "agencia", "clinica"]  # ramo: motivos de perda e sugestões de etapa (app/segments.py)
 
 
 def ask(label: str, default: str = "") -> str:
