@@ -15,6 +15,71 @@ DEFAULTS = {
 }
 
 
+def _raw(tenant) -> dict:
+    try:
+        data = json.loads(getattr(tenant, "ficha_opcoes", "") or "{}")
+    except ValueError:
+        data = {}
+    return data if isinstance(data, dict) else {}
+
+
+def _norm(name: str) -> str:
+    return " ".join(str(name or "").lower().split())[:160]
+
+
+def campaign_map(tenant) -> dict:
+    """{nome da campanha em minúsculas: frente} já confirmado pelo admin no painel de Tráfego."""
+    raw = _raw(tenant).get("frente_campanha")
+    return {k: v for k, v in raw.items() if v in FRENTES} if isinstance(raw, dict) else {}
+
+
+def guess(name: str) -> str:
+    """Frente que o NOME da campanha deixa claro ('' se não dá pra saber: aí o painel pergunta)."""
+    n = _norm(name)
+    if "mentor" in n:
+        return MENTORIA
+    if "modelo" in n:
+        return "Paciente modelo"
+    if "particular" in n:
+        return "Paciente particular"
+    return ""
+
+
+def campaign_front(tenant, name: str) -> str:
+    """Confirmada pelo admin; senão a que o nome da campanha deixa clara; senão ''."""
+    return campaign_map(tenant).get(_norm(name)) or guess(name)
+
+
+def set_campaign_front(tenant, name: str, front: str) -> None:
+    data = _raw(tenant)
+    mapping = dict(data.get("frente_campanha") or {})
+    if front in FRENTES:
+        mapping[_norm(name)] = front
+    else:
+        mapping.pop(_norm(name), None)
+    data["frente_campanha"] = mapping
+    tenant.ficha_opcoes = json.dumps(data, ensure_ascii=False)
+
+
+def apply_to_lead(db, lead) -> bool:
+    """Lead de campanha com frente conhecida entra já marcado (só se ainda não tem frente)."""
+    from app import features
+    from app.models import Tenant
+
+    att = getattr(lead, "attribution", None)
+    if lead.front or att is None or not att.utm_campaign:
+        return False
+    tenant = db.get(Tenant, lead.tenant_id)
+    if not features.has(tenant, "frentes"):
+        return False
+    front = campaign_front(tenant, att.utm_campaign)
+    if not front:
+        return False
+    lead.front = front
+    db.commit()
+    return True
+
+
 def options(tenant) -> dict:
     try:
         saved = json.loads(getattr(tenant, "ficha_opcoes", "") or "{}")
@@ -24,7 +89,7 @@ def options(tenant) -> dict:
 
 
 def save_options(tenant, form) -> None:
-    data = {}
+    data = _raw(tenant)  # guarda o resto (ex: frente de cada campanha)
     for key in DEFAULTS:
         seen, items = set(), []
         for line in str(form.get(key, "")).splitlines():

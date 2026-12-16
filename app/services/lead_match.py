@@ -121,6 +121,8 @@ def upsert_form_lead(db: Session, tenant_id: str, data: dict, source: str = "sit
     if any(data.get(k) for k in utm_keys) and attribution.is_empty(lead.attribution) and attribution._drop_empty(db, lead):
         db.add(UtmAttribution(lead_id=lead.id, **{k: str(data.get(k) or "")[:250] for k in utm_keys}))
         db.commit()
+        db.refresh(lead)
+        attribution._front(db, lead)
 
     if created or not lead.assigned_user_id:
         from app.services import first_contact

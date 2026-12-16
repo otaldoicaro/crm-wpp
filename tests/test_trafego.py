@@ -106,3 +106,59 @@ def test_outro_cliente_sem_os_recursos_nao_muda(client):
     from app.models import Tenant
     assert meta_spend._wants_extra(s, s.query(Tenant).filter_by(subdomain="trf2").first()) is False
     assert meta_spend._wants_extra(s, s.query(Tenant).filter_by(subdomain=SUB).first()) is True
+
+
+# ---------- 🎯 frente por campanha ----------
+def test_frente_pelo_nome_da_campanha():
+    from app.services import ficha_clinica as fc
+
+    assert fc.guess("[MENTORIA] Mentoradas | Leads") == "Mentoria"
+    assert fc.guess("Pacientes modelo - dezembro") == "Paciente modelo"
+    assert fc.guess("Camp A") == ""
+
+
+def test_painel_pergunta_a_frente_e_vale_pros_proximos_leads(client, world):
+    from app.models import Tenant
+    from app.services import ficha_clinica as fc
+
+    login(client, **ADMIN)
+    html = client.get("/dashboard?aba=trafego&date_range=30d", headers=H).text
+    assert "Não foi possível identificar a frente de 1 campanha" in html and "Camp A" in html
+    # confirma: os leads sem frente dessa campanha são preenchidos
+    r = client.post("/dashboard/frente-campanha", headers=H, data={"nome": "Camp A", "frente": "Paciente modelo"}, follow_redirects=False)
+    assert r.status_code == 302
+    s = dbmod.SessionLocal()
+    tid = s.query(Tenant).filter_by(subdomain=SUB).first().id
+    assert s.query(Lead).filter(Lead.tenant_id == tid, Lead.front == "Paciente modelo").count() == 0  # leads do teste não têm utm_campaign
+    # lead novo da campanha entra marcado
+    stage = s.query(PipelineStage).filter_by(tenant_id=tid, name="Novo").first()
+    ld = Lead(tenant_id=tid, name="novo", phone="5500099990001", stage_id=stage.id)
+    s.add(ld); s.flush()
+    s.add(UtmAttribution(lead_id=ld.id, utm_campaign="camp a  "))
+    s.commit(); s.refresh(ld)
+    assert fc.apply_to_lead(s, ld) is True and ld.front == "Paciente modelo"
+    ld2 = Lead(tenant_id=tid, name="manual", phone="5500099990002", stage_id=stage.id, front="Mentoria")
+    s.add(ld2); s.flush(); s.add(UtmAttribution(lead_id=ld2.id, utm_campaign="Camp A")); s.commit(); s.refresh(ld2)
+    assert fc.apply_to_lead(s, ld2) is False and ld2.front == "Mentoria"  # quem já tem frente não é trocado
+    s.close()
+    # o filtro por frente no tráfego só conta leads dela
+    html = client.get("/dashboard?aba=trafego&date_range=30d&frente=Mentoria", headers=H).text
+    assert '<td class="num">20</td><td class="num">1</td>' in html  # 20 conversas do Meta x 1 pessoa da frente Mentoria
+
+
+def test_frente_campanha_so_o_admin_da_agencia_muda(client, world):
+    for nm in ("c1", "s1", "d1"):
+        login(client, f"{nm}@{SUB}.test", PASS)
+        r = client.post("/dashboard/frente-campanha", headers=H, data={"nome": "Camp B", "frente": "Mentoria"}, follow_redirects=False)
+        assert r.status_code in (302, 303, 307, 403), nm
+    from app.models import Tenant
+    from app.services import ficha_clinica as fc
+
+    s = dbmod.SessionLocal()
+    assert "camp b" not in fc.campaign_map(s.query(Tenant).filter_by(subdomain=SUB).first())
+    client.cookies.clear()
+    make_tenant(client, "trf3", segment="agencia", theme="junta")
+    h3 = {"Host": "trf3.localhost"}
+    client.post("/login", data={"email": "admin@trf3.test", "password": "Senha12345!"}, headers=h3)
+    assert client.post("/dashboard/frente-campanha", headers=h3, data={"nome": "x", "frente": "Mentoria"}, follow_redirects=False).status_code == 403
+    assert "frente-campanha" not in client.get("/dashboard?aba=trafego", headers=h3).text

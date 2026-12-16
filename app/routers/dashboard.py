@@ -1248,6 +1248,55 @@ async def save_kpi_goals(
     return RedirectResponse(url="/dashboard?aba=trafego&salvo=1#metas", status_code=302)
 
 
+def _frente_campanhas(tenant: Tenant, tree: dict) -> list:
+    """🎯 Cada campanha do período com a frente: confirmada (admin), detectada (pelo nome) ou pendente (pergunta)."""
+    confirmed = ficha_clinica.campaign_map(tenant)
+    rows = []
+    for camp in tree.get("campaigns", []):
+        name = camp["name"]
+        if name.startswith("("):
+            continue
+        norm = ficha_clinica._norm(name)
+        guessed = ficha_clinica.guess(name)
+        state = "confirmada" if norm in confirmed else ("detectada" if guessed else "pendente")
+        rows.append({"name": name, "front": confirmed.get(norm) or guessed, "state": state, "leads": camp["leads"]})
+    return sorted(rows, key=lambda r: (r["state"] != "pendente", -r["leads"]))
+
+
+@router.post("/dashboard/frente-campanha")
+async def save_campaign_fronts(
+    request: Request,
+    db: Session = Depends(get_db),
+    tenant: Tenant = Depends(current_tenant),
+    user: User = Depends(current_user_required),
+):
+    """🎯 Confirma a frente de cada campanha. Vale pros próximos leads e preenche os que ainda estão sem frente."""
+    from app.services import access
+
+    if user.role != "admin" or user.read_only or access.profile_of(user) not in ("", "agencia") or not features.has(tenant, "frentes"):
+        raise HTTPException(status_code=403)
+    form = await request.form()
+    names, fronts = form.getlist("nome"), form.getlist("frente")
+
+    def apply():
+        t = db.get(Tenant, tenant.id)
+        for name, front in zip(names[:300], fronts[:300]):
+            name = str(name)[:160]
+            if not name or str(front) not in ficha_clinica.FRENTES:
+                continue
+            ficha_clinica.set_campaign_front(t, name, str(front))
+            norm = ficha_clinica._norm(name)
+            from app.models import UtmAttribution
+
+            for lead in db.query(Lead).join(UtmAttribution, UtmAttribution.lead_id == Lead.id).filter(
+                    Lead.tenant_id == t.id, Lead.front == "", func.lower(UtmAttribution.utm_campaign) == norm):
+                lead.front = str(front)
+        db.commit()
+
+    await run_in_threadpool(apply)
+    return RedirectResponse(url="/dashboard?aba=trafego&salvo=1#frente-campanha", status_code=302)
+
+
 @router.post("/dashboard/quebra-meta")
 async def save_quebra_limit(
     request: Request,
@@ -3717,6 +3766,7 @@ def dashboard_view(
     n: int = 20,
     aba: str = "comercial",
     canal: str = "",
+    frente: str = "",
     db: Session = Depends(get_db),
     tenant: Tenant = Depends(current_tenant),
     user: User = Depends(current_user_required),
@@ -3763,6 +3813,10 @@ def dashboard_view(
     if canal:  # 📝 conv-form / 💬 conv-wpp / Meta / Google / sem anúncio (etiqueta no nome da campanha)
         by_ad = channels.campaign_by_ad(db, tenant.id)
         all_period_leads = [lead for lead in all_period_leads if channels.lead_matches(lead, canal, by_ad)]
+    frentes_on = features.has(tenant, "frentes")
+    frente = frente if frentes_on and frente in ficha_clinica.FRENTES else ""
+    if frente:  # 🎯 filtro por frente (clínica): vale pro Comercial e pro Tráfego
+        all_period_leads = [lead for lead in all_period_leads if lead.front == frente]
     leads = [lead for lead in all_period_leads if lead.assigned_user_id == seller] if seller else all_period_leads
     with_chat = {lead_id for (lead_id,) in db.query(Conversation.lead_id).filter(Conversation.tenant_id == tenant.id).distinct()} \
         if aba == "comercial" else set()
@@ -4071,6 +4125,8 @@ def dashboard_view(
                         "rows": quebra_meta.alerts(traffic_data, quebra_meta.limit(db, tenant.id))}
                        if aba == "trafego" and traffic_data and quebra_meta.enabled(tenant) else None),
             "hook_on": features.has(tenant, "criativos_hook_retencao"),
+            "frentes_on": frentes_on, "frente": frente, "frentes": ficha_clinica.FRENTES,
+            "frente_camp": _frente_campanhas(tenant, traffic_data) if frentes_on and aba == "trafego" and traffic_data else None,
             "goals": {g.metric: g for g in db.query(KpiGoal).filter(KpiGoal.tenant_id == tenant.id)} if aba == "trafego" else {},
             "capi_events": db.query(ConversionEvent).filter(ConversionEvent.tenant_id == tenant.id, ConversionEvent.platform == "meta")
             .order_by(ConversionEvent.created_at.desc()).limit(12).all() if aba == "integracoes" and is_admin else [],

@@ -76,7 +76,13 @@
 {% endif %}
 
 {# abas: Comercial (todo dia) · Tráfego · Clientes (admin). Período e vendedor valem pra todas #}
-{% set tab_qs = "date_range=" ~ (date_range|urlencode) ~ "&date_from=" ~ (date_from|urlencode) ~ "&date_to=" ~ (date_to|urlencode) ~ "&seller=" ~ (seller|urlencode) ~ "&canal=" ~ (canal|urlencode) %}
+{% set tab_qs = "date_range=" ~ (date_range|urlencode) ~ "&date_from=" ~ (date_from|urlencode) ~ "&date_to=" ~ (date_to|urlencode) ~ "&seller=" ~ (seller|urlencode) ~ "&canal=" ~ (canal|urlencode) ~ ("&frente=" ~ (frente|urlencode) if frente else "") %}
+{% if frentes_on and aba in ("comercial", "trafego") %}
+<div style="margin:6px 0"><span class="muted" style="font-size:.8rem">Frente:</span>
+  <a class="pill {{ 'on' if not frente }}" href="/dashboard?aba={{ aba }}&{{ tab_qs|replace('&frente=' ~ (frente|urlencode), '') }}">Todas</a>
+  {% for f in frentes %}<a class="pill {{ 'on' if frente == f }}" href="/dashboard?aba={{ aba }}&{{ tab_qs|replace('&frente=' ~ (frente|urlencode), '') }}&frente={{ f|urlencode }}">{{ f }}</a>{% endfor %}
+</div>
+{% endif %}
 {% if is_admin and not (own_traffic and aba == "trafego") %}
 <nav class="dash-tabs">
   {% for key, label in ((("comercial", "📊 Comercial"), ("criativos", "🎨 Criativos"), ("clientes", "🔁 Clientes")) if own_traffic else (("comercial", "📊 Comercial"), ("trafego", "📣 Tráfego"), ("criativos", "🎨 Criativos"), ("clientes", "🔁 Clientes"))) %}
@@ -378,6 +384,20 @@
 {%- endmacro %}
 <div class="section-title" id="trafego"><h3 style="margin:0">Tráfego pago x comercial</h3></div>
 <p style="margin:-6px 0 8px"><a class="pill" href="/dashboard?aba=criativos&{{ tab_qs }}">🎨 Ver os criativos com imagem</a></p>
+{% if frente_camp is not none %}
+{% set pend = frente_camp|selectattr("state", "equalto", "pendente")|list %}
+<div class="card" id="frente-campanha" style="margin:0 0 12px;border-left:4px solid {{ '#f0ad4e' if pend else '#5cb85c' }}">
+  <b>{{ "⚠️ Não foi possível identificar a frente de " ~ pend|length ~ " campanha(s). Selecione abaixo" if pend else "🎯 Frente de cada campanha" }}</b>
+  <div class="muted" style="font-size:.8rem">Todo lead que chegar por uma campanha já entra com a frente dela. “Detectada” = pelo nome da campanha; troque se estiver errada.</div>
+  <form method="post" action="/dashboard/frente-campanha" style="margin-top:8px">
+  <table><thead><tr><th>Campanha</th><th class="num">Leads</th><th>Situação</th><th>Frente</th></tr></thead><tbody>
+  {% for r in frente_camp %}<tr><td>{{ r.name }}<input type="hidden" name="nome" value="{{ r.name }}"></td><td class="num">{{ r.leads }}</td><td>{{ r.state }}</td>
+    <td><select name="frente">{% if not r.front %}<option value="">— escolha —</option>{% endif %}{% for f in frentes %}<option {{ 'selected' if r.front == f }}>{{ f }}</option>{% endfor %}</select></td></tr>{% endfor %}
+  </tbody></table>
+  {% if is_admin and not user.read_only and agency_admin(user) %}<button class="pill" type="submit" style="margin-top:6px">Salvar frentes</button>{% endif %}
+  </form>
+</div>
+{% endif %}
 {% if quebra is not none %}
 <div class="card" id="alerta-quebra" style="margin:0 0 12px;border-left:4px solid {{ '#d9534f' if quebra.rows else '#5cb85c' }}">
   <b>{{ "🚨 Diferença acima de " ~ ("%d"|format(quebra.limit)) ~ "% entre o Meta e o WhatsApp" if quebra.rows else "✅ Conversas do Meta e pessoas no WhatsApp batem (dentro de " ~ ("%d"|format(quebra.limit)) ~ "%)" }}</b>

@@ -170,7 +170,18 @@ def attribution_from_click_bridge(db: Session, lead: Lead, message_body: str) ->
     db.add(attribution)
     db.commit()
     db.refresh(attribution)
+    _front(db, lead)
     return attribution
+
+
+def _front(db: Session, lead: Lead) -> None:
+    """🎯 Recurso "frentes": lead de campanha com frente conhecida já entra marcado."""
+    try:
+        from app.services import ficha_clinica
+
+        ficha_clinica.apply_to_lead(db, lead)
+    except Exception:  # nunca atrapalha a chegada do lead
+        db.rollback()
 
 
 def attribution_from_ctwa_referral(db: Session, lead: Lead, referral: dict) -> UtmAttribution:
@@ -199,6 +210,7 @@ def attribution_from_ctwa_referral(db: Session, lead: Lead, referral: dict) -> U
     db.add(attribution)
     db.commit()
     db.refresh(attribution)
+    _front(db, lead)
     return attribution
 
 
@@ -218,4 +230,5 @@ def attribution_from_site_form(db: Session, lead: Lead, form_data: dict) -> UtmA
     db.add(attribution)
     db.commit()
     db.refresh(attribution)
+    _front(db, lead)
     return attribution
