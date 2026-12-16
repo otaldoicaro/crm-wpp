@@ -202,6 +202,12 @@ def sync_tenant(db, tenant: Tenant, days: int | None = None) -> int:
             follows=_action(r, *FOLLOW_TYPES) if extra else 0,
         ))
     db.commit()
+    try:  # 📸 perfil do Instagram (só cliente com o recurso): cruza com os seguidores dos anúncios
+        from app.services import instagram_perfil
+
+        instagram_perfil.sync_tenant(db, tenant)
+    except Exception:  # nunca atrapalha o gasto
+        db.rollback()
     try:
         n = sync_creatives(db, tenant)
         creatives_status[tenant.id] = {"at": datetime.datetime.utcnow(), "done": n, "error": ""}

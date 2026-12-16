@@ -103,6 +103,9 @@ class Tenant(Base):
     auto_hello_generic_text: Mapped[str] = mapped_column(Text, default="")
     # 📋 ficha da clínica (recurso "ficha_clinica"): listas editáveis de procedimentos e objeções (JSON; vazio = padrão)
     ficha_opcoes: Mapped[str] = mapped_column(Text, default="")
+    # 📸 perfil do Instagram do cliente (recurso "instagram_perfil"): achado sozinho pela conta de anúncios
+    instagram_account_id: Mapped[str] = mapped_column(String(40), default="")
+    instagram_username: Mapped[str] = mapped_column(String(80), default="")
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=_now)
 
     users: Mapped[list["User"]] = relationship(back_populates="tenant", cascade="all, delete-orphan")
@@ -816,3 +819,18 @@ class StageTrigger(Base):
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=_now)
 
     stage: Mapped[Optional["PipelineStage"]] = relationship()
+
+
+class InstagramDaily(Base):
+    """📸 Um dia do perfil do Instagram (recurso "instagram_perfil"): seguidores no fim do dia (calculado de trás pra
+    frente a partir do total de hoje), novos seguidores do dia e alcance, como o Meta informa."""
+
+    __tablename__ = "instagram_daily"
+    __table_args__ = (UniqueConstraint("tenant_id", "date", name="uq_instagram_daily_tenant_date"),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), index=True)
+    date: Mapped[datetime.date] = mapped_column(Date)
+    followers: Mapped[int] = mapped_column(Integer, default=0)
+    new_followers: Mapped[int] = mapped_column(Integer, default=0)
+    reach: Mapped[int] = mapped_column(Integer, default=0)

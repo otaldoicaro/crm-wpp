@@ -87,6 +87,9 @@ FEATURES = {
     "menu_lateral": "🧭 Menu lateral escuro no lugar do menu de cima, com só o que o perfil de cada pessoa abre; o lead abre num painel "
                     "ao lado do funil (sem trocar de página) e o funil ganha filtros rápidos (precisam de resposta, MQL, SQL, "
                     "público frio e quente, pelo nome da campanha)",
+    "instagram_perfil": "📸 Instagram do perfil: seguidores, quantos vieram pelos anúncios (gerenciador) e quantos são orgânicos "
+                        "(Meta Business), alcance e crescimento por dia. Usa a mesma conta de anúncios; precisa da permissão "
+                        "de insights do Instagram no token do Meta",
     "uazapi": "📱 WhatsApp pela UAZAPI (pago, cobrado por número conectado): na tela WhatsApp o admin pode passar cada "
               "número do Evolution pra UAZAPI (🔁 Passar pro UAZapi) e ler o QR code de novo; as conversas continuam as "
               "mesmas. Precisa da conta da UAZAPI configurada no servidor",
@@ -95,7 +98,7 @@ FEATURES = {
 GROUPS = [
     ("🧭 Funil e etapas", ["funil_manual", "visita_negociando", "agendamentos", "tarefa_pos_visita", "lead_frio", "sem_prazos", "tentativas_contato"]),
     ("📱 WhatsApp", ["uazapi"]),
-    ("🎯 Frentes e gatilhos", ["frentes", "mensagens_gatilho", "ficha_clinica", "acesso_por_perfil", "alerta_quebra_meta", "criativos_hook_retencao", "menu_lateral"]),
+    ("🎯 Frentes e gatilhos", ["frentes", "mensagens_gatilho", "ficha_clinica", "acesso_por_perfil", "alerta_quebra_meta", "criativos_hook_retencao", "menu_lateral", "instagram_perfil"]),
     ("💬 Conversas e Inbox", ["interessados_negociando", "sem_popup_outro_vendedor", "transcrever_audios", "sem_espelhar_time_outro", "instagram_separado"]),
     ("👥 Vendedores", ["vendedor_ve_todos", "sem_passar_lead", "passar_troca_numero", "passar_so_na_ficha"]),
     ("🤖 Mensagens automáticas pro cliente", ["followup_automatico", "followup_so_24h", "mensagem_fora_horario"]),
@@ -167,7 +170,7 @@ def store_from_screen(tenant, checked) -> str:
 
 DEFAULTS_BY_SEGMENT = {
     "seminovos": ("pagamento_parcelado", "visita_negociando"),
-    "clinica": ("funil_manual", "lixeira_apaga", "frentes", "mensagens_gatilho", "ficha_clinica", "acesso_por_perfil", "alerta_quebra_meta", "criativos_hook_retencao", "menu_lateral"),
+    "clinica": ("funil_manual", "lixeira_apaga", "frentes", "mensagens_gatilho", "ficha_clinica", "acesso_por_perfil", "alerta_quebra_meta", "criativos_hook_retencao", "menu_lateral", "instagram_perfil"),
     "agencia": ("funil_manual", "interessados_negociando", "lixeira_apaga", "sem_prazos", "tentativas_contato"),
 }
 

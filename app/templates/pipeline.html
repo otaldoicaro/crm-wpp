@@ -81,6 +81,7 @@
   {% endfor %}
 </div>
 {% endif %}
+{% if side_on %}<details class="more-filters" {{ "open" if atrasados or fav or etiqueta or aviso or seller or date_range == "custom" }}><summary>⚙ Mais filtros <span class="muted">· período: {{ dict(date_range_labels).get(date_range, "personalizado") }}</span></summary>{% endif %}
 <div class="pipeline-filters">
   {% for key, label in date_range_labels %}
     {% if key != "custom" %}
@@ -134,9 +135,11 @@
   {% endif %}
 </div>
 
+{% if side_on %}</details>{% endif %}
 <div class="team-scroll-hint muted" id="pipeScrollHint" hidden>↔ Role pro lado (ou Shift + rodinha do mouse) pra ver as outras etapas</div>
 <div class="kanban" data-keep-scroll="quadro">
   {% for stage in stages %}
+  {% if not (side_on and stage.name == "Lead sem conversa" and not totals.get(stage.id)) %}{# clínica: a coluna só aparece quando tem lead nela #}
   <div class="kanban-col" data-stage-id="{{ stage.id }}" data-auto="{{ 1 if auto_stage(stage) else 0 }}" data-lost="{{ 1 if stage.is_lost else 0 }}" id="col-{{ stage.id }}">
     <div class="kanban-col-head">
       <span class="dot" style="background: {{ stage_colors[stage.id] }}"></span>
@@ -190,6 +193,7 @@
       {% endif %}
     </div>
   </div>
+  {% endif %}
   {% endfor %}
 </div>
 

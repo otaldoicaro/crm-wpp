@@ -29,6 +29,7 @@
       {{ item("/", "👥", "Leads", "pipeline", can_open(user, "/")) }}
       {{ item("/inbox", "💬", "Conversas", "inbox", can_open(user, "/inbox"), "inbox") }}
       {{ item("/dashboard?aba=criativos", "🎨", "Criativos", "criativos", can_open(user, "/dashboard", "criativos")) }}
+      {{ item("/instagram-perfil", "📸", "Instagram", "instagram", has_feature(tenant, "instagram_perfil") and can_open(user, "/instagram-perfil")) }}
       {{ item("/dashboard?aba=trafego#metas", "🎯", "Metas", "metas", user.role == "admin" and can_open(user, "/dashboard", "trafego")) }}
       {% if not user.read_only %}
       {{ item("/agendamentos", "📅", "Agendamentos", "agenda", has_feature(tenant, "agendamentos") and can_open(user, "/agendamentos")) }}

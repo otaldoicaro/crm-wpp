@@ -42,6 +42,11 @@ E-mail e senha de cada pessoa são digitados no painel, nunca no chat.
 - Leads: o lead abre numa **gaveta ao lado do funil** (botão "Responder no WhatsApp" e ↗ pra tela cheia). A ficha salva sozinha.
 - Filtros rápidos: Precisam de resposta, MQL, SQL, Público frio, Público quente (**pelo nome da campanha**: `t4-frio` = frio; `t3-envt` = quente).
 
+## Instagram (recurso `instagram_perfil`)
+Tela "Instagram": seguidores hoje, novos seguidores, quantos vieram pelo anúncio (gerenciador) e quantos são orgânicos (Meta Business), alcance e barras por dia.
+A conta do Instagram é achada sozinha pela conta de anúncios; a busca roda junto com a do gasto (a cada 3 h) e a agência pode clicar em "Atualizar agora".
+Quem vê: agência, doutora e social media. O funil esconde a coluna "Lead sem conversa" quando está vazia e junta período/ordem em "Mais filtros".
+
 ## Duas visões do Tráfego
 - **Completa** (agência): campanhas, conjuntos e anúncios com os nomes do gerenciador, alerta de diferença, hook/retenção, frentes.
 - **Simples** (doutora, travada no servidor): investido, pessoas no WhatsApp, custo por contato, vendas e o que cada frente trouxe. Sem alerta nem tabelas técnicas.
@@ -52,7 +57,7 @@ E-mail e senha de cada pessoa são digitados no painel, nunca no chat.
 ## Pendências
 - Não publicado ainda (aguardando "pode publicar").
 - Logo e ícone já estão no tema; confirmar domínio definitivo.
-- Menu **Instagram** do protótipo (números do perfil) ainda não existe; coluna **Compareceu** do protótipo ainda não é etapa (vem da agenda).
+- **Instagram** (recurso `instagram_perfil`): nunca rodou com a conta real. Precisa que o token do Meta tenha `instagram_basic` e `instagram_manage_insights`; se não tiver, a tela mostra o aviso. Coluna **Compareceu** do protótipo: decidido que não vira etapa (vem da agenda).
 - Conferir a visão simples e a completa com dados reais (a visão simples ficou só pra agência); a completa usa os nomes de campanha, conjunto e anúncio como vêm do Meta.
 - Os dados de vídeo/seguidores só entram depois da próxima atualização do Meta (rodar a busca de 90 dias uma vez).
 - Conferir com dados reais: alerta de 20%, hook/retenção e a contagem de seguidores.

@@ -15,6 +15,7 @@ from app.routers import (
     audit,
     auth_router,
     bridge,
+    instagram_perfil,
     profile,
     quick_replies,
     team,
@@ -198,6 +199,7 @@ app.include_router(audit.router)
 app.include_router(quick_replies.router)
 app.include_router(profile.router)
 app.include_router(acessos.router)
+app.include_router(instagram_perfil.router)
 
 
 @app.get("/health")

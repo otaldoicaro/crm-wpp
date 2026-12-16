@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Instagram{% endblock %}
+{% block content %}
+{% macro num(v) %}{{ ("{:,}".format(v)).replace(",", ".") if v is not none else "—" }}{% endmacro %}
+<div class="kanban-toolbar">
+  <div>
+    <h2 style="margin:0">Instagram{% if d.username %} <span class="muted" style="font-size:.9rem">@{{ d.username }}</span>{% endif %}</h2>
+    <span class="muted">Crescimento do perfil. “Pelo anúncio” vem do gerenciador de anúncios; o total de novos seguidores vem do Meta Business.</span>
+  </div>
+  <div class="toolbar-links">
+    {% for n in (7, 14, 30) %}<a class="chip {{ 'on' if dias == n }}" href="/instagram-perfil?dias={{ n }}">{{ n }} dias</a>{% endfor %}
+    {% if can_refresh %}<form method="post" action="/instagram-perfil/atualizar" style="display:inline"><button class="btn small" type="submit">↻ Atualizar agora</button></form>{% endif %}
+  </div>
+</div>
+{% if d.status and d.status.error %}
+<div class="stage-warning" style="margin:12px 0">⚠️ Não consegui buscar o Instagram no Meta: {{ d.status.error }}.
+  Se for permissão, o token do Meta precisa de <b>instagram_basic</b> e <b>instagram_manage_insights</b> (e o perfil precisa ser Business/Creator ligado à página).</div>
+{% elif not d.has_data %}
+<div class="stage-warning" style="margin:12px 0">Ainda não há dados do perfil. {% if can_refresh %}Clique em <b>↻ Atualizar agora</b>; depois disso a busca é automática, a cada 3 horas.{% else %}Eles aparecem assim que a agência atualizar.{% endif %}</div>
+{% endif %}
+<div class="stat-grid" style="margin-top:12px">
+  <div class="stat-card"><div class="stat-num" style="font-size:1.6rem;font-weight:700">{{ num(d.followers) }}</div><div class="stat-label">Seguidores hoje</div></div>
+  <div class="stat-card"><div class="stat-num" style="font-size:1.6rem;font-weight:700">+{{ num(d.new) }}</div><div class="stat-label">Novos seguidores ({{ dias }} dias){% if d.growth is not none %} · {{ ("%.1f"|format(d.growth)).replace(".", ",") }}%{% endif %}</div></div>
+  <div class="stat-card"><div class="stat-num" style="font-size:1.6rem;font-weight:700">{{ num(d.ads) }}</div><div class="stat-label">Vieram pelo anúncio</div></div>
+  <div class="stat-card"><div class="stat-num" style="font-size:1.6rem;font-weight:700">{{ num(d.organic) }}</div><div class="stat-label">Orgânicos (sem anúncio)</div></div>
+  <div class="stat-card"><div class="stat-num" style="font-size:1.6rem;font-weight:700">{{ num(d.reach) }}</div><div class="stat-label">Alcance do perfil (soma dos dias)</div></div>
+</div>
+<div class="card" style="margin-top:14px">
+  <b>Novos seguidores por dia</b>
+  <div class="muted" style="font-size:.8rem">Laranja = pelo anúncio · cinza = orgânicos. Se os dois somados passarem do total do Meta, o do anúncio é cortado no total do dia.</div>
+  <div class="ig-bars">
+    {% for s in d.series %}
+    <div class="ig-col" title="{{ s.date.strftime('%d/%m') }}: {{ s.new }} novos ({{ s.ads }} anúncio, {{ s.organic }} orgânicos) · alcance {{ s.reach }}">
+      <div class="ig-stack" style="height: {{ (s.new / d.max_new * 100)|round|int }}%">
+        <i class="ig-org" style="flex: {{ s.organic }}"></i><i class="ig-ads" style="flex: {{ s.ads }}"></i>
+      </div>
+      <small>{{ s.date.strftime('%d') }}</small>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
