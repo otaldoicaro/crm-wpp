@@ -97,7 +97,7 @@ def test_rotulos_e_etapas(client):
 def test_tema_ortoclinic_e_menu_lateral_por_tema(client):
     H = _login(client, "orto6", "odontologia", "ortoclinic")
     home = client.get("/", headers=H)
-    assert home.status_code == 200 and "icone-ortoclinic.png" in home.text and "--side-bg: #12267A" in home.text
+    assert home.status_code == 200 and "icone-ortoclinic.png" in home.text and "--side-bg: #0A1850" in home.text
     assert "logo-ortoclinic.png" in client.get("/login", headers=H).text
     Hd = _login(client, "dani6", "clinica", "clinica")
     home = client.get("/", headers=Hd)

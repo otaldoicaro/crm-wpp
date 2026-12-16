@@ -1377,7 +1377,7 @@ a.mql-chip:hover { border-color: var(--y); }
 /* Ortoclinic (tema "ortoclinic"): topo, menu lateral e login azul-marinho (o logo tem letras douradas e brancas) */
 [data-tema="ortoclinic"] .topbar .logo-img { height: 40px; }
 [data-tema="ortoclinic"] .logo-texto { color: #fff; }
-[data-tema="ortoclinic"] .login-card { background: #12267A; border-color: #12267A; color: #fff; }
+[data-tema="ortoclinic"] .login-card { background: #0A1850; border-color: #0A1850; color: #fff; }
 [data-tema="ortoclinic"] .login-card label { color: rgba(255, 255, 255, .8); }
 [data-tema="ortoclinic"] .login-card .logo-img { height: auto; width: 100%; margin-bottom: 22px; }
 [data-tema="ortoclinic"] .login-card h1, [data-tema="ortoclinic"] .login-card h2, [data-tema="ortoclinic"] .login-card .muted { color: #fff; }
@@ -1385,7 +1385,7 @@ a.mql-chip:hover { border-color: var(--y); }
 [data-tema="ortoclinic"] .side-logo { padding: 6px 4px; }
 [data-tema="ortoclinic"] .side-logo img, [data-tema="ortoclinic"] .side-logo .logo-img { max-height: 64px; }
 [data-tema="ortoclinic"] input[type=checkbox], [data-tema="ortoclinic"] input[type=radio] { accent-color: var(--y); }
-[data-tema="ortoclinic"] .tray-remove { background: #12267A; }
+[data-tema="ortoclinic"] .tray-remove { background: #0A1850; }
 
 /* 🧭 menu lateral (recurso "menu_lateral"): cores das variáveis --side-* do tema (padrão = grafite e laranja) */
 body.with-side { display: grid; grid-template-columns: 236px minmax(0, 1fr); align-items: start; min-height: 100vh; }

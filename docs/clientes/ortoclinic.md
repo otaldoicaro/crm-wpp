@@ -1,6 +1,6 @@
 # Ortoclinic — clínica odontológica
 
-- **Identificador:** `ortoclinic` · **Ramo:** `odontologia` (copiado de `clinica`) · **Tema:** `ortoclinic` (azul forte `#1E4FD8`, azul-marinho `#12267A` do logo, dourado; Poppins)
+- **Identificador:** `ortoclinic` · **Ramo:** `odontologia` (copiado de `clinica`) · **Tema:** `ortoclinic` (azul forte escuro `#163FB0`, azul-marinho `#0A1850` (fundo do logo), dourado; Poppins)
 - **Modelo:** CRM + dashboard da Dra. Danielle (`dra-danielle-nunes.md`), com frentes, rótulos e etapas de dentista.
 - **Como vende:** venda consultiva pelo WhatsApp Business. Anúncios do Meta e Instagram.
 - **Acesso:** só o admin da agência por enquanto (perfis podem ser criados depois em 🔐 Acessos). O perfil "dono(a)" aparece como **Dono(a)**; "comercial das mentoradas" não existe aqui.
