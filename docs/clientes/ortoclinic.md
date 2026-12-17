@@ -31,4 +31,5 @@ Objeções: preço, quer pensar, medo de dentista, distância, sem horário, que
 - Ícone: foi feito a partir do "O" do logo; trocar se a clínica tiver arquivo próprio.
 
 ## Histórico
-- 2026-12-16: tema, ramo e frentes configuráveis criados (código pronto; falta publicar e criar o cliente no servidor).
+- 2026-12-16: tema, ramo e frentes configuráveis criados; azul escurecido a pedido do cliente.
+- 2026-12-17: publicado. Falta criar o cliente no servidor, ligar o Meta (acesso à conta de anúncios no token da agência) e conectar o WhatsApp.
