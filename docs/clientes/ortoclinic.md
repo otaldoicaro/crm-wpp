@@ -32,4 +32,4 @@ Objeções: preço, quer pensar, medo de dentista, distância, sem horário, que
 
 ## Histórico
 - 2026-12-16: tema, ramo e frentes configuráveis criados; azul escurecido a pedido do cliente.
-- 2026-12-17: publicado. Falta criar o cliente no servidor, ligar o Meta (acesso à conta de anúncios no token da agência) e conectar o WhatsApp.
+- 2026-12-17: publicado, cliente criado no servidor (endereço provisório sslip) e os 8 recursos ligados. Falta: entrar e conferir, conectar o WhatsApp (QR), dar acesso da conta de anúncios ao token do Meta, definir domínio.
