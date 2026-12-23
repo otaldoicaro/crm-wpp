@@ -63,7 +63,7 @@
       {{ m.seller_options(sellers, seller) }}
     </select>
   </label>
-  {% if not own_traffic or aba in ("trafego", "criativos") %}
+  {% if not own_traffic or aba in ("trafego", "criativos") or has_feature(tenant, "filtro_trafego_pago") %}
   <label title="Filtra tudo da página (inclusive o funil por vendedor) pela origem do lead: Meta, Google, campanha de formulário ou de WhatsApp (etiqueta no nome da campanha), orgânico ou direto">Origem
     <select name="canal" onchange="this.form.submit()" class="{{ 'filter-on' if canal }}">
       {% for key, label in channel_options %}<option value="{{ key }}" {{ "selected" if canal == key }}>{{ label }}</option>{% endfor %}

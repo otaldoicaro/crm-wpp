@@ -23,7 +23,17 @@ CHANNELS = [
     ("organico", "· Só Orgânico (link com origem, sem anúncio)"),
     ("direto", "· Só Direto (sem origem registrada)"),
 ]
-CHANNEL_KEYS = {k for k, _ in CHANNELS}
+TRAFEGO = ("trafego", "📣 Tráfego pago (Meta + Google)")  # recurso "filtro_trafego_pago": só quem chegou por anúncio
+CHANNEL_KEYS = {k for k, _ in CHANNELS} | {TRAFEGO[0]}
+
+
+def options(tenant) -> list:
+    """Opções do filtro de canal deste cliente (o "Tráfego pago" só aparece onde o recurso está ligado)."""
+    from app import features
+
+    if not features.has(tenant, "filtro_trafego_pago"):
+        return CHANNELS
+    return CHANNELS[:1] + [TRAFEGO] + CHANNELS[1:]
 
 
 def campaign_by_ad(db, tenant_id: str) -> dict:
@@ -54,6 +64,8 @@ def lead_matches(lead, channel: str, by_ad: dict) -> bool:
     if not channel:
         return True
     platform = resolve_platform(lead.attribution)
+    if channel == "trafego":
+        return platform in ("meta", "google")
     if channel == "meta":
         return platform == "meta"
     if channel == "google":
@@ -75,6 +87,8 @@ def spend_matches(campaign_name: str, platform: str, channel: str) -> bool:
     """Linha de gasto (campanha) entra no filtro? platform = "meta" | "google" | ..."""
     if not channel:
         return True
+    if channel == "trafego":
+        return platform in ("meta", "google")
     if channel in ("meta", "google"):
         return platform == channel
     if channel in ("outros", "organico", "direto"):

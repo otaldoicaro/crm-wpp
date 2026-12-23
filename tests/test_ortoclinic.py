@@ -113,7 +113,7 @@ def test_relatorio_do_funil(client):
 
     H = _login(client, "orto7", "odontologia", "ortoclinic")
     s, orto = _tenant("orto7")
-    assert "Relatório do funil" not in client.get("/dashboard", headers=H).text  # recurso só aparece quando ligado
+    assert "Resultado do funil" not in client.get("/dashboard", headers=H).text  # recurso só aparece quando ligado
     orto.features = (orto.features or "") or ",".join(__import__("app.features", fromlist=["x"]).DEFAULTS_BY_SEGMENT["odontologia"])
     orto.features += ",relatorio_funil"
     s.commit()
@@ -136,16 +136,43 @@ def test_relatorio_do_funil(client):
     s.add(CampaignSpend(tenant_id=orto.id, platform="meta", campaign="[Implante] t1", date=now.date(), spend=500.0))
     s.commit()
     page = client.get("/dashboard?date_range=30d", headers=H)
-    assert page.status_code == 200 and "Relatório do funil" in page.text
+    assert page.status_code == 200 and "Resultado do funil" in page.text
     assert "Leads - agência: 5\n" in page.text and "Leads - clínica: 4\n" in page.text  # (o inválido sai da clínica)
     assert "*Agendamento: 2 (50%)" in page.text and "*Comparecimento: 1 (25%)" in page.text and "Leads de fora: 1 (25%)" in page.text
     assert "Dra. A: R$8.000,00" in page.text and "Dra. B: R$0,00" in page.text and "*TICKET MÉDIO: R$8.000,00" in page.text
     assert "Valor leads: R$100,00" in page.text  # 500 ÷ 5 leads da agência
-    assert "Relatório do funil" in client.get("/dashboard?aba=trafego", headers=H).text  # também na aba Tráfego
+    assert "Resultado do funil" in client.get("/dashboard?aba=trafego", headers=H).text  # também na aba Tráfego
     # período lançado à mão
     client.post("/dashboard/relatorio-manual", headers=H, data={"periodo": "01/12 a 21/12", "invest": "1.464,05", "leads_ag": "53",
                 "leads_cl": "39", "fora": "2", "agend": "19", "comp": "11", "fech": "0", "dentistas": "Dra. A: 0"})
     page = client.get("/dashboard", headers=H)
     assert "Período: 01/12 a 21/12" in page.text and "Investimento: R$1.464,05" in page.text and "Valor leads: R$27,62" in page.text
     assert "Leads de fora: 2 (5%)" in page.text and "*Agendamento: 19 (49%)" in page.text and "*Comparecimento: 11 (28%)" in page.text
+    s.close()
+
+
+def test_filtro_trafego_pago(client):
+    import datetime
+    from app.models import UtmAttribution
+    from app.services import channels
+
+    H = _login(client, "orto8", "odontologia", "ortoclinic")
+    s, orto = _tenant("orto8")
+    assert "Tráfego pago (Meta + Google)" not in client.get("/dashboard", headers=H).text  # só aparece com o recurso ligado
+    orto.features = (orto.features or "") + ",filtro_trafego_pago"
+    s.commit()
+    assert "Tráfego pago (Meta + Google)" in client.get("/dashboard", headers=H).text
+    st = s.query(PipelineStage).filter_by(tenant_id=orto.id, name="Novo").first()
+    now = datetime.datetime.utcnow()
+    for n, (src, camp) in enumerate([("facebook", "c1"), ("google", "c2"), ("", "")]):
+        lead = Lead(tenant_id=orto.id, name=f"T{n}", phone=f"5500000002{n:02d}", stage_id=st.id, created_at=now)
+        s.add(lead); s.flush()
+        if src:
+            s.add(UtmAttribution(lead_id=lead.id, utm_source=src, utm_campaign=camp))
+    s.commit()
+    leads = s.query(Lead).filter(Lead.tenant_id == orto.id).all()
+    assert sorted(l.name for l in leads if channels.lead_matches(l, "trafego", {})) == ["T0", "T1"]
+    assert channels.spend_matches("x", "meta", "trafego") and channels.spend_matches("x", "google", "trafego")
+    assert not channels.spend_matches("x", "bing", "trafego")
+    assert client.get("/dashboard?canal=trafego", headers=H).status_code == 200
     s.close()

@@ -2,7 +2,7 @@
 {% set r = funil_relatorio.live %}
 <div class="card" id="relatorio-funil" style="margin:0 0 16px">
   <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center">
-    <h3 style="margin:0">📋 Relatório do funil <span class="muted" style="font-size:.8rem; font-weight:400">· {{ r.periodo }} (período escolhido acima)</span></h3>
+    <h3 style="margin:0">📋 Resultado do funil <span class="muted" style="font-size:.8rem; font-weight:400">· feedback coletado</span> <span class="muted" style="font-size:.8rem; font-weight:400" title="Resultado do funil = o feedback coletado da clínica. Percentuais sobre os leads da clínica. Leads da clínica = os que vieram de anúncio, sem Contato inválido e Nunca respondeu. Leads de fora = perdidos como Fora do perfil / região. Comparecimento vem da agenda (veio) e o faturamento, do valor do tratamento na ficha.">ℹ️ · {{ r.periodo }}</span></h3>
     <button class="btn small" type="button" data-copy="relatorioTexto">📋 Copiar texto pro grupo</button>
   </div>
   <div class="stat-grid" style="margin-top:10px">
@@ -18,8 +18,7 @@
     <div class="stat-card"><div class="stat-label">Ticket médio</div><div class="stat-value">{{ ("R$ " ~ (r.ticket|brl)) }}</div></div>
   </div>
   {% if r.dentistas %}<p class="muted" style="margin:8px 0 0">Faturamento por dentista: {% for n, v in r.dentistas %}<b>{{ n }}</b> {{ ("R$ " ~ (v|brl)) }}{{ " · " if not loop.last }}{% endfor %}</p>{% endif %}
-  <p class="muted" style="font-size:.78rem; margin:8px 0 0">Percentuais sobre os leads da clínica. Leads da clínica = os que vieram de anúncio, sem “Contato inválido” e “Nunca respondeu”. Leads de fora = perdidos como “Fora do perfil / região”. Comparecimento vem da agenda (veio) e o faturamento, do valor do tratamento na ficha.</p>
-  <textarea id="relatorioTexto" rows="12" readonly style="width:100%; margin-top:8px; font-family:inherit">{{ funil_relatorio.live_text }}</textarea>
+  <textarea id="relatorioTexto" readonly aria-hidden="true" tabindex="-1" style="position:absolute; left:-9999px; width:1px; height:1px">{{ funil_relatorio.live_text }}</textarea>
 
   <details style="margin-top:10px" {{ "open" if funil_relatorio.error }}>
     <summary><b>📝 Períodos lançados à mão</b> <span class="muted">({{ funil_relatorio.manual|length }}) — pra dias de antes do CRM entrar no ar</span></summary>
@@ -27,7 +26,7 @@
     {% for m in funil_relatorio.manual %}
     <div class="card" style="margin:8px 0">
       <b>{{ m.periodo }}</b> · {{ ("R$ " ~ (m.invest|brl)) }} investidos · {{ m.leads_cl }} leads da clínica · {{ m.agend }} agendamentos · {{ m.comp }} compareceram · {{ m.fech }} fechamentos · {{ ("R$ " ~ (m.fat|brl)) }}
-      <textarea id="manual-{{ m.id }}" rows="10" readonly style="width:100%; margin-top:6px; font-family:inherit">{{ m.text }}</textarea>
+      <textarea id="manual-{{ m.id }}" readonly aria-hidden="true" tabindex="-1" style="position:absolute; left:-9999px; width:1px; height:1px">{{ m.text }}</textarea>
       <button class="btn ghost small" type="button" data-copy="manual-{{ m.id }}">📋 Copiar</button>
       {% if funil_relatorio.can_edit %}<form method="post" action="/dashboard/relatorio-manual" style="display:inline" onsubmit="return confirm('Apagar este período?')"><input type="hidden" name="apagar" value="{{ m.id }}"><button class="btn ghost small" type="submit">Apagar</button></form>{% endif %}
     </div>

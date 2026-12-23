@@ -3850,7 +3850,7 @@ def dashboard_view(
     needs_leads = aba in ("comercial", "trafego", "criativos", "mql")
     all_period_leads = leads_query.options(
         selectinload(Lead.attribution), joinedload(Lead.assigned_user), joinedload(Lead.stage)).all() if needs_leads else []
-    canal = canal if canal in channels.CHANNEL_KEYS else ""
+    canal = canal if canal in {k for k, _ in channels.options(tenant)} else ""
     if canal:  # 📝 conv-form / 💬 conv-wpp / Meta / Google / sem anúncio (etiqueta no nome da campanha)
         by_ad = channels.campaign_by_ad(db, tenant.id)
         all_period_leads = [lead for lead in all_period_leads if channels.lead_matches(lead, canal, by_ad)]
@@ -4191,7 +4191,7 @@ def dashboard_view(
             "with_chat": with_chat,
             "top_sold": products.top_sold(db, won_leads) if heavy and segments.shows_top_sold(tenant) else None,
             "canal": canal,
-            "channel_options": channels.CHANNELS,
+            "channel_options": channels.options(tenant),
             "wa_numbers": db.query(WhatsAppNumber).filter(WhatsAppNumber.tenant_id == tenant.id, WhatsAppNumber.is_active.is_(True),
                                                          WhatsAppNumber.provider != "instagram")
             .order_by(WhatsAppNumber.label).all() if aba == "integracoes" and is_admin else [],

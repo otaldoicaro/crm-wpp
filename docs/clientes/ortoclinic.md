@@ -28,6 +28,7 @@ Bloco na **Visão geral** e no **Tráfego**, com o texto pronto pro grupo e bot�
 Leads - agência = quem veio de anúncio · Leads - clínica = agência menos "Contato inválido" e "Nunca respondeu" (base dos %) ·
 Leads de fora = perdidos como "Fora do perfil / região" · Agendamento = chegou em Avaliação agendada · Comparecimento = agenda "veio" ·
 Fechamento = Fechada · Faturamento = valor do tratamento da ficha, por **Dentista que atendeu** (lista em ⚙ Configurações → Ficha do lead).
+Só os cards (sem a caixa de texto); o botão copia o texto pro grupo. Título: "Resultado do funil · feedback coletado". Recurso `filtro_trafego_pago`: opção "Tráfego pago (Meta + Google)" no filtro de canal da Visão geral e do Tráfego.
 Períodos de antes do CRM (01/12 a 16/12) são lançados à mão no próprio bloco. Título do texto = nome do cliente.
 
 ## Pendências (a combinar com o cliente)
