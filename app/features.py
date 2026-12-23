@@ -84,6 +84,9 @@ FEATURES = {
     "criativos_hook_retencao": "🎬 Hook, retenção e seguidores por anúncio (no Tráfego e nos Criativos). Hook = vistas de 3 s ÷ "
                                "impressões; retenção = quem viu até o fim (ou 15 s) ÷ vistas de 3 s; seguidores = os que o Meta "
                                "atribui ao anúncio",
+    "relatorio_funil": "📋 Relatório do funil: o resumo que a clínica manda no grupo (investimento, valor por lead, leads da agência e da "
+                       "clínica, agendamento, comparecimento, fechamento, faturamento por dentista e ticket médio), calculado do CRM, "
+                       "com botão pra copiar o texto. Aparece na Visão geral e no Tráfego; dá pra lançar à mão períodos de antes do CRM",
     "menu_lateral": "🧭 Menu lateral escuro no lugar do menu de cima, com só o que o perfil de cada pessoa abre; o lead abre num painel "
                     "ao lado do funil (sem trocar de página) e o funil ganha filtros rápidos (precisam de resposta, MQL, SQL, "
                     "público frio e quente, pelo nome da campanha)",
@@ -98,7 +101,7 @@ FEATURES = {
 GROUPS = [
     ("🧭 Funil e etapas", ["funil_manual", "visita_negociando", "agendamentos", "tarefa_pos_visita", "lead_frio", "sem_prazos", "tentativas_contato"]),
     ("📱 WhatsApp", ["uazapi"]),
-    ("🎯 Frentes e gatilhos", ["frentes", "mensagens_gatilho", "ficha_clinica", "acesso_por_perfil", "alerta_quebra_meta", "criativos_hook_retencao", "menu_lateral", "instagram_perfil"]),
+    ("🎯 Frentes e gatilhos", ["frentes", "mensagens_gatilho", "ficha_clinica", "acesso_por_perfil", "alerta_quebra_meta", "criativos_hook_retencao", "menu_lateral", "instagram_perfil", "relatorio_funil"]),
     ("💬 Conversas e Inbox", ["interessados_negociando", "sem_popup_outro_vendedor", "transcrever_audios", "sem_espelhar_time_outro", "instagram_separado"]),
     ("👥 Vendedores", ["vendedor_ve_todos", "sem_passar_lead", "passar_troca_numero", "passar_so_na_ficha"]),
     ("🤖 Mensagens automáticas pro cliente", ["followup_automatico", "followup_so_24h", "mensagem_fora_horario"]),

@@ -1,0 +1,60 @@
+{# 📋 Relatório do funil (recurso "relatorio_funil"): números do período + texto pronto pro grupo + períodos lançados à mão #}
+{% set r = funil_relatorio.live %}
+<div class="card" id="relatorio-funil" style="margin:0 0 16px">
+  <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center">
+    <h3 style="margin:0">📋 Relatório do funil <span class="muted" style="font-size:.8rem; font-weight:400">· {{ r.periodo }} (período escolhido acima)</span></h3>
+    <button class="btn small" type="button" data-copy="relatorioTexto">📋 Copiar texto pro grupo</button>
+  </div>
+  <div class="stat-grid" style="margin-top:10px">
+    <div class="stat-card"><div class="stat-label">Investimento</div><div class="stat-value">{{ ("R$ " ~ (r.invest|brl)) }}</div></div>
+    <div class="stat-card"><div class="stat-label">Valor por lead</div><div class="stat-value">{{ brl2(r.valor_lead) }}</div></div>
+    <div class="stat-card"><div class="stat-label">Leads - agência</div><div class="stat-value">{{ r.leads_ag }}</div></div>
+    <div class="stat-card"><div class="stat-label">Leads - clínica</div><div class="stat-value">{{ r.leads_cl }}</div></div>
+    <div class="stat-card"><div class="stat-label">Leads de fora</div><div class="stat-value">{{ r.fora }} <small>({{ r.pct_fora }}%)</small></div></div>
+    <div class="stat-card"><div class="stat-label">Agendamento</div><div class="stat-value">{{ r.agend }} <small>({{ r.pct_agend }}%)</small></div></div>
+    <div class="stat-card"><div class="stat-label">Comparecimento</div><div class="stat-value">{{ r.comp }} <small>({{ r.pct_comp }}%)</small></div></div>
+    <div class="stat-card"><div class="stat-label">Fechamento</div><div class="stat-value">{{ r.fech }}</div></div>
+    <div class="stat-card"><div class="stat-label">Faturamento</div><div class="stat-value">{{ ("R$ " ~ (r.fat|brl)) }}</div></div>
+    <div class="stat-card"><div class="stat-label">Ticket médio</div><div class="stat-value">{{ ("R$ " ~ (r.ticket|brl)) }}</div></div>
+  </div>
+  {% if r.dentistas %}<p class="muted" style="margin:8px 0 0">Faturamento por dentista: {% for n, v in r.dentistas %}<b>{{ n }}</b> {{ ("R$ " ~ (v|brl)) }}{{ " · " if not loop.last }}{% endfor %}</p>{% endif %}
+  <p class="muted" style="font-size:.78rem; margin:8px 0 0">Percentuais sobre os leads da clínica. Leads da clínica = os que vieram de anúncio, sem “Contato inválido” e “Nunca respondeu”. Leads de fora = perdidos como “Fora do perfil / região”. Comparecimento vem da agenda (veio) e o faturamento, do valor do tratamento na ficha.</p>
+  <textarea id="relatorioTexto" rows="12" readonly style="width:100%; margin-top:8px; font-family:inherit">{{ funil_relatorio.live_text }}</textarea>
+
+  <details style="margin-top:10px" {{ "open" if funil_relatorio.error }}>
+    <summary><b>📝 Períodos lançados à mão</b> <span class="muted">({{ funil_relatorio.manual|length }}) — pra dias de antes do CRM entrar no ar</span></summary>
+    {% if funil_relatorio.error %}<p class="error-box">{{ funil_relatorio.error }}</p>{% endif %}
+    {% for m in funil_relatorio.manual %}
+    <div class="card" style="margin:8px 0">
+      <b>{{ m.periodo }}</b> · {{ ("R$ " ~ (m.invest|brl)) }} investidos · {{ m.leads_cl }} leads da clínica · {{ m.agend }} agendamentos · {{ m.comp }} compareceram · {{ m.fech }} fechamentos · {{ ("R$ " ~ (m.fat|brl)) }}
+      <textarea id="manual-{{ m.id }}" rows="10" readonly style="width:100%; margin-top:6px; font-family:inherit">{{ m.text }}</textarea>
+      <button class="btn ghost small" type="button" data-copy="manual-{{ m.id }}">📋 Copiar</button>
+      {% if funil_relatorio.can_edit %}<form method="post" action="/dashboard/relatorio-manual" style="display:inline" onsubmit="return confirm('Apagar este período?')"><input type="hidden" name="apagar" value="{{ m.id }}"><button class="btn ghost small" type="submit">Apagar</button></form>{% endif %}
+    </div>
+    {% endfor %}
+    {% if funil_relatorio.can_edit %}
+    <form method="post" action="/dashboard/relatorio-manual" class="ficha-grid" style="margin-top:8px">
+      <label>Período<input name="periodo" placeholder="ex: 01/12 a 21/12" maxlength="40" required></label>
+      <label>Investimento (R$)<input name="invest" inputmode="decimal" placeholder="0,00"></label>
+      <label>Leads - agência<input name="leads_ag" inputmode="numeric"></label>
+      <label>Leads - clínica<input name="leads_cl" inputmode="numeric"></label>
+      <label>Leads de fora<input name="fora" inputmode="numeric"></label>
+      <label>Agendamentos<input name="agend" inputmode="numeric"></label>
+      <label>Comparecimentos<input name="comp" inputmode="numeric"></label>
+      <label>Fechamentos<input name="fech" inputmode="numeric"></label>
+      <label>Faturamento total (R$)<input name="fat" inputmode="decimal" placeholder="em branco = soma dos dentistas"></label>
+      <label class="ficha-wide">Faturamento por dentista (uma por linha: Nome: valor)<textarea name="dentistas" rows="3" placeholder="Dra. Fulana: 12.000,00"></textarea></label>
+      <div class="ficha-wide"><button class="btn small" type="submit">Salvar período</button></div>
+    </form>
+    {% endif %}
+  </details>
+</div>
+<script>
+document.querySelectorAll("[data-copy]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var el = document.getElementById(b.dataset.copy); el.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(el.value) : Promise.reject()).catch(function () { document.execCommand("copy"); });
+    var t = b.textContent; b.textContent = "✅ Copiado"; setTimeout(function () { b.textContent = t; }, 1600);
+  });
+});
+</script>

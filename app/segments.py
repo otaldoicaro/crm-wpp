@@ -321,6 +321,7 @@ SEGMENTS["odontologia"] = {
         "procedimentos": ["Avaliação inicial", "Implante", "Aparelho fixo", "Aparelho estético / alinhador", "Limpeza",
                           "Extração", "Lente de porcelana", "Lente de resina", "Clareamento", "Outro"],
         "objecoes": ["Preço", "Quer pensar", "Medo de dentista", "Distância", "Sem horário", "Quer parcelar / convênio"],
+        "dentistas": [],  # o admin cadastra os nomes em ⚙ Configurações (ficha do lead)
     },
     "loss_reasons": [
         "Preço / sem condição agora",

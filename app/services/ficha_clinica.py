@@ -122,14 +122,20 @@ def apply_to_lead(db, lead) -> bool:
     return True
 
 
+def _keys(tenant=None) -> tuple:
+    """Listas editáveis da ficha: procedimentos e objeções, mais "dentistas" nos ramos que usam (quem atendeu)."""
+    extra = tuple(k for k in (_seg(tenant).get("ficha_defaults") or {}) if k not in DEFAULTS)
+    return tuple(DEFAULTS) + extra
+
+
 def defaults(tenant=None) -> dict:
     mine = _seg(tenant).get("ficha_defaults") or {}
-    return {k: list(mine.get(k) or DEFAULTS[k]) for k in DEFAULTS}
+    return {k: list(mine.get(k) or DEFAULTS.get(k, [])) for k in _keys(tenant)}
 
 
 def options(tenant) -> dict:
     saved, base = _raw(tenant), defaults(tenant)
-    return {k: [str(x).strip()[:60] for x in saved.get(k, base[k]) if str(x).strip()] or list(base[k]) for k in DEFAULTS}
+    return {k: [str(x).strip()[:60] for x in saved.get(k, base[k]) if str(x).strip()] or list(base[k]) for k in base}
 
 
 def save_options(tenant, form) -> None:
@@ -138,7 +144,7 @@ def save_options(tenant, form) -> None:
     if _seg(tenant).get("fronts_editable") and "frentes" in form:  # lista de frentes (uma por linha)
         items = list(dict.fromkeys(" ".join(line.split())[:40] for line in str(form.get("frentes", "")).splitlines()))
         data["frentes"] = [x for x in items if x][:20] or list(_seg(tenant).get("fronts") or FRENTES)
-    for key in DEFAULTS:
+    for key in base:
         seen, items = set(), []
         for line in str(form.get(key, "")).splitlines():
             line = " ".join(line.split())[:60]
@@ -180,6 +186,8 @@ def save_from_form(lead, tenant, form, keep_notes: bool = False) -> None:
 
     data["procura"] = pick("procura", opts["procedimentos"])
     data["objecao"] = pick("objecao", opts["objecoes"])
+    if "dentistas" in opts:  # quem atendeu (relatório do funil: faturamento por dentista)
+        data["dentista"] = pick("dentista", opts["dentistas"])
     data["procedimento_fechado"] = pick("procedimento_fechado", opts["procedimentos"])
     for key in ("valor_consulta", "valor_tratamento", "valor_mentoria"):
         data[key] = money(form.get(key))

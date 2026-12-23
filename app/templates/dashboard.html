@@ -94,6 +94,7 @@
 {% endif %}
 
 {% if aba == "comercial" %}
+{% if funil_relatorio %}{% include "_relatorio_funil.html" %}{% endif %}
 <div class="stat-grid">
   <a class="stat-card c-gold {{ 'accent' if card == 'all' }}" href="/dashboard?card=all&seller={{ seller }}&date_range={{ date_range }}&date_from={{ date_from }}&date_to={{ date_to }}" style="text-decoration:none; color:inherit;">
     {{ m.stat_icon("users") }}
@@ -407,6 +408,7 @@
   <td class="num g-{{ group }} {{ 'goal-' ~ st if st }}" data-k="{{ key }}" data-v="{{ v if v is not none else '' }}">{{ fmt_metric(key, v) if v is not none and (v or kind not in ("int", "money0") or n.spend) else "—" }}</td>
   {%- endfor %}
 {%- endmacro %}
+{% if funil_relatorio %}{% include "_relatorio_funil.html" %}{% endif %}
 <div class="section-title" id="trafego"><h3 style="margin:0">Tráfego pago x comercial</h3></div>
 <p style="margin:-6px 0 8px"><a class="pill" href="/dashboard?aba=criativos&{{ tab_qs }}">🎨 Ver os criativos com imagem</a></p>
 {% if frente_camp is not none %}

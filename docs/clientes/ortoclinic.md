@@ -23,7 +23,15 @@ Objeções: preço, quer pensar, medo de dentista, distância, sem horário, que
 ## Recursos ligados (só neste cliente)
 `frentes`, `mensagens_gatilho`, `ficha_clinica`, `acesso_por_perfil`, `alerta_quebra_meta`, `criativos_hook_retencao`, `menu_lateral`, `instagram_perfil` (padrão do ramo `odontologia`).
 
+## Relatório do funil (recurso `relatorio_funil`, só Ortoclinic)
+Bloco na **Visão geral** e no **Tráfego**, com o texto pronto pro grupo e botão copiar. Definições assumidas (a confirmar):
+Leads - agência = quem veio de anúncio · Leads - clínica = agência menos "Contato inválido" e "Nunca respondeu" (base dos %) ·
+Leads de fora = perdidos como "Fora do perfil / região" · Agendamento = chegou em Avaliação agendada · Comparecimento = agenda "veio" ·
+Fechamento = Fechada · Faturamento = valor do tratamento da ficha, por **Dentista que atendeu** (lista em ⚙ Configurações → Ficha do lead).
+Períodos de antes do CRM (01/12 a 16/12) são lançados à mão no próprio bloco. Título do texto = nome do cliente.
+
 ## Pendências (a combinar com o cliente)
+- Relatório: confirmar as definições acima e o que é a linha `40/28/0/0` do modelo (não foi incluída).
 - Confirmar: o que conta como venda (avaliação com sinal? avaliação gratuita ou paga? tratamento fechado?). Foi assumido "avaliação agendada com sinal pago".
 - Confirmar lista de frentes, procedimentos, objeções e motivos de perda; azul exato da marca.
 - Domínio, e-mail do admin (senha digitada no terminal do servidor), WhatsApp único ou por pessoa, horário das mensagens automáticas (começam desligadas).

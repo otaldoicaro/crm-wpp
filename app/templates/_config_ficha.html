@@ -9,6 +9,7 @@
       <label>Procedimentos<textarea name="procedimentos" rows="8">{{ ficha_opts.procedimentos|join("\n") }}</textarea></label>
       <label>Objeções<textarea name="objecoes" rows="8">{{ ficha_opts.objecoes|join("\n") }}</textarea></label>
     </div>
+    {% if ficha_opts.dentistas is defined %}<label>Dentistas (quem atende; entra no relatório do funil, faturamento por dentista)<textarea name="dentistas" rows="4">{{ ficha_opts.dentistas|join("\n") }}</textarea></label>{% endif %}
     <button class="btn" type="submit">Salvar listas</button>
   </form>
 </details>

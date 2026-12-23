@@ -103,3 +103,49 @@ def test_tema_ortoclinic_e_menu_lateral_por_tema(client):
     home = client.get("/", headers=Hd)
     assert home.status_code == 200 and "--side-bg" not in home.text  # o tema da Danielle segue com o padrão (grafite/laranja) do CSS
     assert "--side-bg" not in themes.theme_css(themes.THEMES["clinica"])
+
+
+def test_relatorio_do_funil(client):
+    import datetime
+    from app.models import Appointment, CampaignSpend, UtmAttribution
+    from app.segments import INVALID_REASON
+    from app.services import relatorio_funil as rf
+
+    H = _login(client, "orto7", "odontologia", "ortoclinic")
+    s, orto = _tenant("orto7")
+    assert "Relatório do funil" not in client.get("/dashboard", headers=H).text  # recurso só aparece quando ligado
+    orto.features = (orto.features or "") or ",".join(__import__("app.features", fromlist=["x"]).DEFAULTS_BY_SEGMENT["odontologia"])
+    orto.features += ",relatorio_funil"
+    s.commit()
+    client.post("/configuracoes/ficha", headers=H, data={"dentistas": "Dra. A\nDra. B", "procedimentos": "Implante", "objecoes": "Preço"})
+    st = {x.name: x for x in s.query(PipelineStage).filter_by(tenant_id=orto.id)}
+    now = datetime.datetime.utcnow()
+
+    def mk(n, stage, camp="[Implante] t1", loss="", profile=None):
+        lead = Lead(tenant_id=orto.id, name=f"P{n}", phone=f"55000000001{n:02d}", stage_id=st[stage].id, loss_reason=loss,
+                    reached_order=0 if stage == "Perdida" else st[stage].order, created_at=now, profile=json.dumps(profile or {}))
+        s.add(lead); s.flush()
+        if camp:
+            s.add(UtmAttribution(lead_id=lead.id, utm_campaign=camp))
+        return lead
+
+    mk(1, "Novo"); mk(2, "Avaliação agendada"); mk(3, "Perdida", loss=INVALID_REASON); mk(4, "Perdida", loss="Fora do perfil / região")
+    mk(5, "Novo", camp="")  # orgânico: fora da conta da agência
+    sold = mk(6, "Fechada", profile={"dentista": "Dra. A", "valor_tratamento": 8000.0})
+    s.add(Appointment(tenant_id=orto.id, lead_id=sold.id, at=now, status="veio"))
+    s.add(CampaignSpend(tenant_id=orto.id, platform="meta", campaign="[Implante] t1", date=now.date(), spend=500.0))
+    s.commit()
+    page = client.get("/dashboard?date_range=30d", headers=H)
+    assert page.status_code == 200 and "Relatório do funil" in page.text
+    assert "Leads - agência: 5\n" in page.text and "Leads - clínica: 4\n" in page.text  # (o inválido sai da clínica)
+    assert "*Agendamento: 2 (50%)" in page.text and "*Comparecimento: 1 (25%)" in page.text and "Leads de fora: 1 (25%)" in page.text
+    assert "Dra. A: R$8.000,00" in page.text and "Dra. B: R$0,00" in page.text and "*TICKET MÉDIO: R$8.000,00" in page.text
+    assert "Valor leads: R$100,00" in page.text  # 500 ÷ 5 leads da agência
+    assert "Relatório do funil" in client.get("/dashboard?aba=trafego", headers=H).text  # também na aba Tráfego
+    # período lançado à mão
+    client.post("/dashboard/relatorio-manual", headers=H, data={"periodo": "01/12 a 21/12", "invest": "1.464,05", "leads_ag": "53",
+                "leads_cl": "39", "fora": "2", "agend": "19", "comp": "11", "fech": "0", "dentistas": "Dra. A: 0"})
+    page = client.get("/dashboard", headers=H)
+    assert "Período: 01/12 a 21/12" in page.text and "Investimento: R$1.464,05" in page.text and "Valor leads: R$27,62" in page.text
+    assert "Leads de fora: 2 (5%)" in page.text and "*Agendamento: 19 (49%)" in page.text and "*Comparecimento: 11 (28%)" in page.text
+    s.close()

@@ -62,7 +62,7 @@ _DASH_COMMERCIAL = ("", "comercial")  # abas do /dashboard que o comercial pode 
 _SOCIAL = ("/meu-perfil", "/logout", "/criativos", "/instagram-perfil", "/nav-contadores")
 _SOCIAL_DASH = ("criativos",)
 _DONA_DENY = ("/whatsapp", "/equipe", "/equipes", "/configuracoes", "/prazos", "/acessos", "/admin", "/dashboard/meta",
-              "/dashboard/whatsapp", "/me/rodizio", "/dashboard/quebra-meta", "/dashboard/frente-campanha")
+              "/dashboard/whatsapp", "/me/rodizio", "/dashboard/quebra-meta", "/dashboard/frente-campanha", "/dashboard/relatorio-manual")
 # tráfego (gasto, campanhas, criativos pagos, metas) é só da agência: a doutora nem vê que existe
 _DONA_DASH_DENY = ("trafego", "criativos", "mql", "clientes")
 PUBLIC = ("/login", "/static", "/health", "/webhooks", "/go", "/convite", "/privacidade", "/internal")  # têm a própria proteção
